@@ -937,10 +937,14 @@ fs.writeFileSync(path.join(OUT, '.htaccess'),
     return `  Header always set "${l.slice(0, i)}" "${l.slice(i + 2)}"`;
   }).join('\n')
   + '\n</IfModule>\n\n'
-  + '# HTTPS exigé, même sur la première visite.\n'
+  + '# HTTPS exigé, même sur la première visite. Derrière un proxy ou un CDN qui\n'
+  + '# termine le TLS, Apache voit toujours « HTTPS off » : sans la condition sur\n'
+  + '# X-Forwarded-Proto, la règle redirigerait sans fin (ERR_TOO_MANY_REDIRECTS).\n'
   + '<IfModule mod_rewrite.c>\n'
   + '  RewriteEngine On\n'
   + '  RewriteCond %{HTTPS} off\n'
+  + '  RewriteCond %{HTTP:X-Forwarded-Proto} !https\n'
+  + '  RewriteCond %{HTTP:CF-Visitor} !\"https\"\n'
   + '  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]\n'
   + '</IfModule>\n\n'
   + '# Pas de liste de répertoire, pas de fichier caché servi.\n'

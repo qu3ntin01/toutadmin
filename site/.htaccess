@@ -9,10 +9,14 @@
   Header always set "Content-Security-Policy" "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'; upgrade-insecure-requests; frame-ancestors 'none'"
 </IfModule>
 
-# HTTPS exigé, même sur la première visite.
+# HTTPS exigé, même sur la première visite. Derrière un proxy ou un CDN qui
+# termine le TLS, Apache voit toujours « HTTPS off » : sans la condition sur
+# X-Forwarded-Proto, la règle redirigerait sans fin (ERR_TOO_MANY_REDIRECTS).
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteCond %{HTTPS} off
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteCond %{HTTP:CF-Visitor} !"https"
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 </IfModule>
 
