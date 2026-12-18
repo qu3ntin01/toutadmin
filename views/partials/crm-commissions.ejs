@@ -1,0 +1,105 @@
+
+<section class="tab-panel" id="commissions">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><div><h3><%= t('comm.taux') %></h3><p class="card-sub"><%= t('comm.note') %></p></div></div>
+      <form method="POST" action="/crm/commissions/regles" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label><span><%= t('comm.commercial') %></span>
+          <select name="user_id" required>
+            <% vendeurs.forEach((u) => { %><option value="<%= u.id %>"><%= u.first_name %> <%= u.last_name %></option><% }) %>
+          </select>
+        </label>
+        <label><span><%= t('comm.tauxPct') %></span><input type="text" name="rate_pct" inputmode="decimal" required placeholder="5" /></label>
+        <div class="form-actions span-2"><button type="submit" class="btn btn-primary btn-sm"><%= t('comm.definir') %></button></div>
+      </form>
+      <% if (commissionRegles.length) { %>
+        <ul class="org-list">
+          <% commissionRegles.forEach((r) => { %>
+            <li class="org-item">
+              <span><%= r.first_name %> <%= r.last_name %></span>
+              <span class="cell-strong"><%= r.rate_pct %> %</span>
+              <form method="POST" action="/crm/commissions/regles/<%= r.user_id %>/retirer" class="inline-form" data-confirm="<%= t('comm.confirmerRetrait') %>">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button type="submit" class="btn-link btn-danger-link" aria-label="<%= t('common.delete') %>">×</button>
+              </form>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3><%= t('comm.mois') %></h3></div>
+      <form method="GET" action="/crm" class="inline-form">
+        <label><span><%= t('comm.periode') %></span> <input type="month" name="periode" value="<%= commissionPeriode %>" /></label>
+        <button type="submit" class="btn btn-sm btn-outline"><%= t('comm.voir') %></button>
+      </form>
+      <form method="POST" action="/crm/commissions/calculer" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <input type="hidden" name="periode" value="<%= commissionPeriode %>" />
+        <button type="submit" class="btn btn-primary btn-sm"><%= t('comm.calculer') %></button>
+      </form>
+      <p class="hint"><%= t('comm.noteCalcul') %></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3><%= t('comm.releve', { periode: commissionPeriode }) %></h3></div>
+    <% if (!commissionReleve.lignes.length) { %>
+      <div class="empty-state"><%= t('comm.aucune') %></div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th><%= t('comm.commercial') %></th><th class="num"><%= t('comm.base') %></th><th class="num"><%= t('comm.aVerser') %></th><th class="num"><%= t('comm.versee') %></th><th class="actions"></th></tr></thead>
+          <tbody>
+            <% commissionReleve.totaux.forEach((x) => { %>
+              <tr>
+                <td class="cell-strong"><%= x.nom %></td>
+                <td class="num"><%= money(x.base) %></td>
+                <td class="num"><%= money(x.adeverser) %></td>
+                <td class="num"><%= money(x.versee) %></td>
+                <td class="actions">
+                  <% if (x.adeverser > 0) { %>
+                    <form method="POST" action="/crm/commissions/verser" class="inline-form" data-confirm="<%= t('comm.confirmerVersement', { nom: x.nom, montant: money(x.adeverser) }) %>">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                      <input type="hidden" name="periode" value="<%= commissionPeriode %>" />
+                      <input type="hidden" name="user_id" value="<%= x.user_id %>" />
+                      <button type="submit" class="btn btn-sm btn-outline"><%= t('comm.marquerVersee') %></button>
+                    </form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th><%= t('comm.facture') %></th><th><%= t('comm.commercial') %></th><th class="num"><%= t('comm.base') %></th><th class="num"><%= t('comm.tauxPct') %></th><th class="num"><%= t('comm.montant') %></th><th><%= t('common.status') %></th><th class="actions"></th></tr></thead>
+          <tbody>
+            <% commissionReleve.lignes.forEach((l) => { %>
+              <tr<%- l.status === 'Annulée' ? ' class="muted"' : '' %>>
+                <td class="mono"><%= l.facture %></td>
+                <td><%= l.first_name %> <%= l.last_name %></td>
+                <td class="num"><%= money(l.base_ht) %></td>
+                <td class="num"><%= l.rate_pct %> %</td>
+                <td class="num"><strong><%= money(l.amount) %></strong></td>
+                <td><%= st(l.status) %><%= l.paid_on ? ' · ' + l.paid_on : '' %></td>
+                <td class="actions">
+                  <% if (l.status === 'À verser') { %>
+                    <form method="POST" action="/crm/commissions/<%= l.id %>/annuler" class="inline-form" data-confirm="<%= t('comm.confirmerAnnulation') %>">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                      <button type="submit" class="btn-link btn-danger-link"><%= t('common.cancel') %></button>
+                    </form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</section>

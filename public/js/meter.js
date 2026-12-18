@@ -1,0 +1,1 @@
+!function(){for(var t=document.querySelectorAll(".meter-fill[data-ratio]"),e=0;e<t.length;e++){var a=parseFloat(t[e].getAttribute("data-ratio"));(!isFinite(a)||a<0)&&(a=0),a>100&&(a=100),t[e].style.width=a+"%"}}();

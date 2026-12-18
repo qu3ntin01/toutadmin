@@ -1,0 +1,77 @@
+<%
+/* Bandeau blanc en haut de la colonne de contenu (titre + compte connecté).
+   Attend : headerTitle, headerSubtitle?, userRoleLabel?, backHref?, backLabel? */
+const roleLabel = typeof userRoleLabel !== 'undefined' && userRoleLabel
+  ? userRoleLabel
+  : (currentUser.role === 'admin' ? t('common.adminRole') : currentUser.grade);
+%>
+<div class="app-top">
+<header class="app-header">
+  <div class="app-header-title">
+    <h1><%= headerTitle %></h1>
+    <% if (typeof headerSubtitle !== 'undefined' && headerSubtitle) { %>
+      <p class="app-header-sub"><%= headerSubtitle %></p>
+    <% } %>
+  </div>
+
+  <div class="app-header-side">
+    <% if (typeof backHref !== 'undefined' && backHref) { %>
+      <a href="<%= backHref %>" class="btn btn-quiet">
+        <%- include('icon', { name: 'back', iconSize: 16 }) %>
+        <span class="btn-label"><%= typeof backLabel !== 'undefined' && backLabel ? backLabel : t('common.back') %></span>
+      </a>
+    <% } %>
+    
+    <% if (currentUser.role === 'admin' && typeof ecosysteme !== 'undefined' && ecosysteme) { %>
+      <% if (ecosysteme.toutwaf_url) { %><a href="<%= ecosysteme.toutwaf_url %>" class="btn btn-quiet" target="_blank" rel="noopener noreferrer">ToutWAF</a><% } %>
+      <% if (ecosysteme.toutpanel_url) { %><a href="<%= ecosysteme.toutpanel_url %>" class="btn btn-quiet" target="_blank" rel="noopener noreferrer">ToutPanel</a><% } %>
+    <% } %>
+    <div class="user-chip">
+      <span class="user-avatar"><%= currentUser.firstName.charAt(0) %><%= currentUser.lastName.charAt(0) %></span>
+      <span class="user-meta">
+        <span class="user-name"><%= currentUser.firstName %> <%= currentUser.lastName %></span>
+        <span class="user-role"><%= roleLabel %></span>
+      </span>
+    </div>
+    <form method="POST" action="/deconnexion">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <button type="submit" class="btn btn-quiet" title="<%= t('common.logout') %>">
+        <%- include('icon', { name: 'logout', iconSize: 16 }) %>
+        <span class="btn-label"><%= t('common.logout') %></span>
+      </button>
+    </form>
+  </div>
+</header>
+
+
+<% const ongletsDeLEcran = typeof onglets !== 'undefined' && onglets ? onglets : []; %>
+<% if (ongletsDeLEcran.length) { %>
+  <nav class="page-tabs" aria-label="<%= t('nav.sections') %>">
+    <% ongletsDeLEcran.forEach((item, index) => { %>
+      <% const allume = item.active !== undefined ? item.active : index === 0; %>
+      <% if (item.href) { %>
+        <a href="<%= item.href %>" class="tab-btn<%= allume ? ' is-active' : '' %>"<%= allume ? ' aria-current="page"' : '' %>>
+          <%- include('icon', { name: item.icon, iconSize: 16 }) %>
+          <span><%= item.label %></span>
+          <% if (item.badge) { %><span class="nav-badge"><%= item.badge %></span><% } %>
+        </a>
+      <% } else { %>
+        <button type="button" class="tab-btn<%= allume ? ' is-active' : '' %>" data-tab="<%= item.tab %>">
+          <%- include('icon', { name: item.icon, iconSize: 16 }) %>
+          <span><%= item.label %></span>
+          <% if (item.badge) { %><span class="nav-badge"><%= item.badge %></span><% } %>
+        </button>
+      <% } %>
+    <% }) %>
+  </nav>
+<% } %>
+</div>
+
+
+
+<%- include('societe-selecteur') %>
+
+<%- include('licence-banner') %>
+
+
+<%- include('emprunt-banner') %>

@@ -1,0 +1,1 @@
+const REQUEST_TYPES=["Congés payés","RTT","Absence maladie","Télétravail","Autre"],BALANCE_IMPACTING_TYPES=["Congés payés"];module.exports=REQUEST_TYPES,module.exports.BALANCE_IMPACTING_TYPES=BALANCE_IMPACTING_TYPES,module.exports.affectsBalance=T=>BALANCE_IMPACTING_TYPES.includes(T);

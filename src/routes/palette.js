@@ -1,0 +1,1 @@
+const express=require("express"),palette=require("../palette"),{requireAuth:requireAuth}=require("../middleware/auth"),router=express.Router();router.use(requireAuth),router.get("/",(e,r)=>{r.setHeader("Cache-Control","no-store"),r.json(palette.repondre({saisie:e.query.q,qui:r.locals.droits,user:e.currentUser||e.session.user,locale:r.locals.locale}))}),module.exports=router;
