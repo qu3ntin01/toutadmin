@@ -1,0 +1,2 @@
+<?php
+ return [ 'db_driver' => 'sqlite', 'db_path' => __DIR__ . '/data/app.sqlite', 'data_dir' => __DIR__ . '/data', 'session_secret' => 'à-remplacer-à-l-installation', 'install_token' => '', 'base_url' => 'https://exemple.fr', 'trust_proxy' => false, 'login_rate_limit' => 10, 'global_rate_limit' => 300, 'session_idle_minutes' => 60, 'session_max_hours' => 12, 'code_immuable' => false, ]; 
