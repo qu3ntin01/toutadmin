@@ -1,0 +1,1 @@
+const PEM="";function distribue(){return""!=="".trim()}module.exports={PEM:"",distribue:distribue};

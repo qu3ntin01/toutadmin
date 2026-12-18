@@ -1,0 +1,111 @@
+
+<section class="tab-panel" id="prix">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><div><h3><%= t('prix.nouvelle') %></h3><p class="card-sub"><%= t('prix.note') %></p></div></div>
+      <form method="POST" action="/crm/prix/listes" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label class="span-2"><span><%= t('common.name') %></span><input type="text" name="name" required maxlength="120" placeholder="<%= t('prix.nomExemple') %>" /></label>
+        <label class="span-2"><span><%= t('prix.remise') %></span><input type="text" name="discount_pct" inputmode="decimal" value="0" /></label>
+        <div class="form-actions span-2"><button type="submit" class="btn btn-primary btn-sm"><%= t('prix.creer') %></button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3><%= t('prix.rattacher') %></h3></div>
+      <% if (!listesPrix.length || !clientsPrix.length) { %>
+        <div class="empty-state"><%= t('prix.rienARattacher') %></div>
+      <% } else { %>
+        <form method="POST" action="/crm/prix/clients" class="form-grid">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <label><span><%= t('prix.client') %></span>
+            <select name="partner_id" required>
+              <% clientsPrix.forEach((c) => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %>
+            </select>
+          </label>
+          <label><span><%= t('prix.liste') %></span>
+            <select name="list_id">
+              <option value=""><%= t('prix.catalogue') %></option>
+              <% listesPrix.forEach((l) => { %><option value="<%= l.id %>"><%= l.name %></option><% }) %>
+            </select>
+          </label>
+          <div class="form-actions span-2"><button type="submit" class="btn btn-outline btn-sm"><%= t('prix.appliquer') %></button></div>
+        </form>
+      <% } %>
+    </div>
+  </div>
+
+  <% if (!listesPrix.length) { %>
+    <div class="card"><div class="empty-state"><%= t('prix.aucune') %></div></div>
+  <% } %>
+
+  <% listesPrix.forEach((l) => { %>
+    <div class="card<%= l.active ? '' : ' muted' %>">
+      <div class="card-head">
+        <div>
+          <h3><%= l.name %> <% if (!l.active) { %><span class="tag"><%= t('prix.inactive') %></span><% } %></h3>
+          <p class="card-sub"><%= t('prix.resume', { remise: l.discount_pct, prix: l.nb_prix, clients: l.nb_clients }) %></p>
+        </div>
+        <div class="row-actions">
+          <form method="POST" action="/crm/prix/listes/<%= l.id %>/basculer" class="inline-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button type="submit" class="btn btn-sm btn-outline"><%= l.active ? t('prix.desactiver') : t('prix.activer') %></button>
+          </form>
+          <form method="POST" action="/crm/prix/listes/<%= l.id %>/supprimer" class="inline-form" data-confirm="<%= t('prix.confirmerSuppr', { nom: l.name }) %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button type="submit" class="btn btn-sm btn-danger"><%= t('common.delete') %></button>
+          </form>
+        </div>
+      </div>
+
+      <form method="POST" action="/crm/prix/listes/<%= l.id %>/remise" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label><span><%= t('prix.remise') %></span> <input type="text" name="discount_pct" inputmode="decimal" value="<%= l.discount_pct %>" size="5" /></label>
+        <button type="submit" class="btn btn-sm btn-outline"><%= t('common.save') %></button>
+      </form>
+
+      <% if (l.prix.length) { %>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th><%= t('common.reference') %></th><th><%= t('common.name') %></th><th class="num"><%= t('prix.aPartirDe') %></th><th class="num"><%= t('prix.prixListe') %></th><th class="num"><%= t('prix.catalogueHt') %></th><th class="actions"></th></tr></thead>
+            <tbody>
+              <% l.prix.forEach((i) => { %>
+                <tr>
+                  <td class="mono"><%= i.reference %></td>
+                  <td><%= i.product_name %></td>
+                  <td class="num"><%= i.min_qty %></td>
+                  <td class="num"><strong><%= money(i.unit_price_ht) %></strong></td>
+                  <td class="num muted"><%= money(i.catalogue_ht) %></td>
+                  <td class="actions">
+                    <form method="POST" action="/crm/prix/prix/<%= i.id %>/retirer" class="inline-form">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                      <button type="submit" class="btn-link btn-danger-link" aria-label="<%= t('common.delete') %>">×</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% if (produitsActifs.length) { %>
+        <form method="POST" action="/crm/prix/listes/<%= l.id %>/prix" class="form-grid">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <label><span><%= t('prix.produit') %></span>
+            <select name="product_id" required>
+              <% produitsActifs.forEach((p) => { %><option value="<%= p.id %>"><%= p.reference %> — <%= p.name %></option><% }) %>
+            </select>
+          </label>
+          <label><span><%= t('prix.aPartirDe') %></span><input type="text" name="min_qty" inputmode="decimal" value="1" /></label>
+          <label><span><%= t('prix.prixListe') %></span><input type="text" name="unit_price_ht" inputmode="decimal" required /></label>
+          <div class="form-actions"><button type="submit" class="btn btn-outline btn-sm"><%= t('prix.poser') %></button></div>
+        </form>
+      <% } %>
+
+      <% if (l.clientsListe.length) { %>
+        <p class="hint"><%= t('prix.clientsListe') %> : <%= l.clientsListe.map((c) => c.name).join(', ') %></p>
+      <% } %>
+    </div>
+  <% }) %>
+</section>

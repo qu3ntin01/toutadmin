@@ -1,0 +1,50 @@
+
+<section class="card comments" data-comments>
+  <div class="card-head">
+    <h3><%= t('commentaires.titre') %><% if (commentaires.length) { %> <span class="pill"><%= commentaires.length %></span><% } %></h3>
+  </div>
+  <div class="card-body">
+    <% if (!commentaires.length) { %>
+      <p class="empty-state"><%= t('commentaires.aucun') %></p>
+    <% } else { %>
+      <ul class="comment-list">
+        <% commentaires.forEach((c) => { %>
+          <li class="comment" id="comment-<%= c.id %>">
+            <span class="comment-avatar" aria-hidden="true"><%= (c.authorName || '?').slice(0, 1).toUpperCase() %></span>
+            <div class="comment-body">
+              <div class="comment-meta">
+                <span class="comment-author"><%= c.authorName %></span>
+                <span class="comment-date"><%= moment(c.created_at) %></span>
+                <% if (c.edited_at) { %><span class="comment-edited">· <%= t('commentaires.modifie') %></span><% } %>
+              </div>
+              <div class="comment-text"><%= c.body %></div>
+              <% if (currentUser && (c.author_id === currentUser.id || currentUser.role === 'admin')) { %>
+                <div class="comment-actions">
+                  <form method="POST" action="/commentaires/<%= c.id %>/supprimer" data-confirm="<%= t('commentaires.confirmSuppr') %>">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <input type="hidden" name="retour" value="<%= retour %>" />
+                    <button type="submit" class="btn-link btn-danger-link"><%= t('commentaires.supprimer') %></button>
+                  </form>
+                </div>
+              <% } %>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+
+    <form method="POST" action="/commentaires" class="comment-form" data-comment-form>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <input type="hidden" name="objet" value="<%= entity %>" />
+      <input type="hidden" name="record_id" value="<%= entityId %>" />
+      <input type="hidden" name="retour" value="<%= retour %>" />
+      <input type="hidden" name="mentions" value="" data-comment-mentions />
+      <textarea name="body" rows="2" maxlength="4000" class="comment-input"
+                placeholder="<%= t('commentaires.placeholder') %>"
+                data-mentionnables="<%= encodeURIComponent(JSON.stringify((mentionnables || []).map((p) => ({ id: p.id, nom: [p.first_name, p.last_name].filter(Boolean).join(' ') })))) %>"></textarea>
+      <div class="comment-form-actions">
+        <button type="submit" class="btn btn-primary btn-sm"><%= t('commentaires.envoyer') %></button>
+      </div>
+    </form>
+  </div>
+</section>

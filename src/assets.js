@@ -1,0 +1,1 @@
+const fs=require("fs"),path=require("path"),PUBLIC_DIR=path.join(__dirname,"..","public"),stamps=new Map;function asset(t){if(!stamps.has(t)){let s="";try{s=String(Math.floor(fs.statSync(path.join(PUBLIC_DIR,t)).mtimeMs))}catch{}stamps.set(t,s)}const s=stamps.get(t);return s?`${t}?v=${s}`:t}function forget(){stamps.clear()}module.exports={asset:asset,forget:forget};

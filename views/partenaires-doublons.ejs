@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>"<%- railAttrs %>>
+<head>
+  <%- include('partials/head', { title: t('tiers.doublons.titre') + ' — ' + t('app.name') }) %>
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <%- include('partials/services-sidebar') %>
+
+    <div class="app-main">
+      <%- include('partials/app-header', {
+            headerTitle: t('tiers.doublons.titre'),
+            headerSubtitle: t('tiers.doublons.sous'),
+            backHref: '/gestion#tiers',
+            backLabel: t('common.back'),
+          }) %>
+
+      <main class="page">
+        <% if (flash) { %><div class="flash flash-<%= flash.type %>"><%= flash.message %></div><% } %>
+
+        <% if (!groupes.length) { %>
+          <div class="card"><p class="empty-state"><%= t('tiers.doublons.aucun') %></p></div>
+        <% } %>
+
+        <% groupes.forEach((g) => { %>
+          <div class="card">
+            <div class="card-head">
+              <h3><%= t('tiers.doublons.groupe', { count: g.tiers.length }) %></h3>
+              <p class="card-sub">
+                <% g.raisons.forEach((r) => { %><span class="tag"><%= t('tiers.doublons.raison.' + r) %></span> <% }) %>
+              </p>
+            </div>
+            <table class="data-table">
+              <thead><tr>
+                <th><%= t('common.name') %></th><th><%= t('tiers.champ.registration') %></th>
+                <th><%= t('common.email') %></th><th><%= t('tiers.doublons.activite') %></th><th></th>
+              </tr></thead>
+              <tbody>
+                <% g.tiers.forEach((p) => { %>
+                  <tr>
+                    <td><a href="/partenaires/<%= p.id %>"><%= p.name %></a>
+                      <% if (p.id === g.suggere) { %><span class="tag tag-success"><%= t('tiers.doublons.suggere') %></span><% } %>
+                    </td>
+                    <td class="mono"><%= p.registration || '—' %></td>
+                    <td><%= p.email || '—' %></td>
+                    <td><%= t('tiers.doublons.compte', { factures: p.nb_factures, tickets: p.nb_tickets }) %></td>
+                    <td>
+                      <% g.tiers.filter((a) => a.id !== p.id).forEach((a) => { %>
+                        <form method="POST" action="/partenaires/doublons/fusionner" class="inline-form"
+                              data-confirm="<%= t('tiers.doublons.confirmer', { garde: p.name, absorbe: a.name }) %>">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                          <input type="hidden" name="garde" value="<%= p.id %>" />
+                          <input type="hidden" name="absorbe" value="<%= a.id %>" />
+                          <button type="submit" class="btn btn-sm btn-outline"><%= t('tiers.doublons.garder', { nom: p.name }) %> ← <%= a.name %></button>
+                        </form>
+                      <% }) %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% }) %>
+      </main>
+    </div>
+  </div>
+
+  <script src="<%= asset('/js/theme.js') %>"></script>
+  <script src="<%= asset('/js/admin.js') %>"></script>
+  <script src="<%= asset('/js/confirm.js') %>"></script>
+</body>
+</html>

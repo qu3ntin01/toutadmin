@@ -1,0 +1,32 @@
+
+<div class="saved-views" data-saved-views>
+  <% if (vuesListe.length) { %>
+    <ul class="saved-views-list">
+      <% vuesListe.forEach((v) => { %>
+        <li class="saved-view">
+          <a href="/vues/<%= v.id %>/ouvrir" class="saved-view-link"><%= v.nom %></a>
+          <% if (v.partagee && !v.miennes) { %><span class="saved-view-meta"><%= v.auteur %></span><% } %>
+          <% if (v.partagee && v.miennes) { %><span class="saved-view-meta"><%= t('vues.partagee') %></span><% } %>
+          <% if (v.miennes || (currentUser && currentUser.role === 'admin')) { %>
+            <form method="POST" action="/vues/<%= v.id %>/supprimer" class="saved-view-del" data-confirm="<%= t('vues.confirmSuppr') %>">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <input type="hidden" name="retour" value="<%= retour %>" />
+              <button type="submit" class="btn-link btn-danger-link" aria-label="<%= t('vues.supprimer') %>">×</button>
+            </form>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+  <% if (enCours) { %>
+    <form method="POST" action="/vues" class="saved-views-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <input type="hidden" name="ecran" value="<%= ecran %>" />
+      <input type="hidden" name="filtres" value="<%= enCours %>" />
+      <input type="hidden" name="retour" value="<%= retour %>" />
+      <input type="text" name="nom" maxlength="80" required placeholder="<%= t('vues.nomPlaceholder') %>" aria-label="<%= t('vues.nomPlaceholder') %>" />
+      <label class="check-row"><input type="checkbox" name="partagee" value="1" /> <span><%= t('vues.partager') %></span></label>
+      <button type="submit" class="btn btn-sm btn-outline"><%= t('vues.enregistrer') %></button>
+    </form>
+  <% } %>
+</div>
