@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>"<%- railAttrs %>>
+<head>
+  <%- include('partials/head', { title: t('lead.title') + ' — ' + t('app.name') }) %>
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <%- include('partials/services-sidebar') %>
+
+    <div class="app-main">
+      <%- include('partials/app-header', {
+        headerTitle: t('lead.title'),
+        headerSubtitle: t('lead.subtitle'),
+        backHref: '/crm'
+      }) %>
+
+      <main class="page">
+        <% if (flash) { %>
+          <div class="flash flash-<%= flash.type %>"><%= flash.message %></div>
+        <% } %>
+
+        <div class="card">
+          <div class="card-head"><h3><%= t('lead.list') %> <span class="muted">(<%= leads.length %>)</span></h3></div>
+          <% if (leads.length === 0) { %>
+            <div class="empty-state"><%= t('lead.empty') %></div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th><%= t('lead.contact') %></th><th class="num"><%= t('lead.score') %></th><th><%= t('lead.status') %></th><th><%= t('lead.owner') %></th><th class="actions"></th></tr></thead>
+                <tbody>
+                  <% leads.forEach((l) => { %>
+                    <tr>
+                      <td>
+                        <span class="cell-strong"><%= (l.first_name + ' ' + l.last_name).trim() %></span>
+                        <div class="cell-sub"><%= [l.company_name, l.email, l.phone].filter(Boolean).join(' · ') %></div>
+                        <% if (l.message) { %><div class="cell-sub"><%= l.message %></div><% } %>
+                        <div class="cell-sub"><%= l.form_name || '' %> · <%= t('lead.consentOn', { date: new Date(l.consent_at).toLocaleDateString(locale) }) %></div>
+                      </td>
+                      <td class="num cell-strong"><%= l.score %></td>
+                      <td><span class="tag"><%= st(l.status) %></span></td>
+                      <td>
+                        <form method="POST" action="/crm/leads/<%= l.id %>/attribuer" class="inline-form">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                          <select name="owner_id" aria-label="<%= t('lead.owner') %>">
+                            <option value="">—</option>
+                            <% sellers.forEach((u) => { %><option value="<%= u.id %>"<%= u.id === l.owner_id ? ' selected' : '' %>><%= u.first_name %> <%= u.last_name %></option><% }) %>
+                          </select>
+                          <button type="submit" class="btn btn-sm"><%= t('lead.assign') %></button>
+                        </form>
+                      </td>
+                      <td class="actions">
+                        <% if (l.status !== 'converted') { %>
+                          <% [['qualified', 'lead.qualify'], ['rejected', 'lead.reject']].filter(([s]) => s !== l.status).forEach(([s, label]) => { %>
+                            <form method="POST" action="/crm/leads/<%= l.id %>/qualifier" class="inline-form">
+                              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                              <input type="hidden" name="status" value="<%= s %>" />
+                              <button type="submit" class="btn btn-sm"><%= t(label) %></button>
+                            </form>
+                          <% }) %>
+                          <% if (l.status !== 'rejected') { %>
+                            <form method="POST" action="/crm/leads/<%= l.id %>/convertir" class="inline-form">
+                              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                              <button type="submit" class="btn btn-primary btn-sm"><%= t('lead.convert') %></button>
+                            </form>
+                          <% } %>
+                        <% } %>
+                        <form method="POST" action="/crm/leads/<%= l.id %>/supprimer" class="inline-form" data-confirm="<%= t('lead.confirmDelete') %>">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                          <button type="submit" class="btn btn-danger btn-sm"><%= t('common.delete') %></button>
+                        </form>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h3><%= t('lead.forms') %></h3><p class="card-sub"><%= t('lead.formsNote') %></p></div></div>
+          <% if (forms.length) { %>
+            <div class="table-wrap">
+              <table>
+                <tbody>
+                  <% forms.forEach((f) => { %>
+                    <tr>
+                      <td><span class="cell-strong"><%= f.name %></span><div class="cell-sub mono"><%= base + f.token %></div></td>
+                      <td><span class="tag"><%= t(f.active ? 'lead.on' : 'lead.off') %></span></td>
+                      <td class="actions">
+                        <form method="POST" action="/crm/leads/formulaires/<%= f.id %>/basculer" class="inline-form">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                          <button type="submit" class="btn btn-sm"><%= t(f.active ? 'lead.disable' : 'lead.enable') %></button>
+                        </form>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+          <form method="POST" action="/crm/leads/formulaires" class="stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <label><span><%= t('lead.formName') %></span><input type="text" name="name" maxlength="120" required /></label>
+            <label><span><%= t('lead.consentText') %></span><textarea name="consent_text" maxlength="1000" rows="3"></textarea></label>
+            <button type="submit" class="btn btn-primary btn-sm"><%= t('lead.formCreate') %></button>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="<%= asset('/js/theme.js') %>"></script>
+  <script src="<%= asset('/js/confirm.js') %>"></script>
+</body>
+</html>

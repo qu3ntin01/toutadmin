@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>"<%- railAttrs %>>
+<head>
+  <%- include('partials/head', { title: t('nav.production') + ' — ' + t('app.name') }) %>
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <%- include('partials/services-sidebar') %>
+
+    <div class="app-main">
+      <%- include('partials/app-header', {
+        headerTitle: t('nav.production'),
+        headerSubtitle: t('quoi.production'),
+        onglets: [
+          { tab: 'ordres', label: t('prod.orders'), icon: 'briefcase' },
+          { tab: 'nomenclatures', label: t('prod.boms'), icon: 'card' }
+        ]
+      }) %>
+
+      <main class="page">
+        <% if (flash) { %><div class="flash flash-<%= flash.type %>"><%= flash.message %></div><% } %>
+        <% const money = (n) => (n == null ? '—' : Number(n).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'); %>
+        <% const etats = { Brouillon: ['draft', ''], 'Lancé': ['launched', 'tag-warn'], 'Terminé': ['done', 'tag-success'], 'Annulé': ['cancelled', 'tag-danger'] }; %>
+
+        <section class="tab-panel is-active" id="ordres">
+          <div class="card">
+            <div class="card-head"><h3><%= t('prod.newOrder') %></h3></div>
+            <form method="POST" action="/production/ordres" class="form-grid">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <label class="span-2"><span><%= t('prod.bom') %></span>
+                <select name="bom_id" required><% nomenclatures.forEach((b) => { %><option value="<%= b.id %>"><%= b.name %> — <%= b.produit %></option><% }) %></select>
+              </label>
+              <label><span><%= t('common.quantity') %></span><input type="text" name="quantity" inputmode="decimal" required /></label>
+              <label><span><%= t('prod.plannedOn') %></span><input type="date" name="planned_on" /></label>
+              <div class="span-2"><button type="submit" class="btn btn-primary btn-block"><%= t('common.save') %></button></div>
+            </form>
+          </div>
+
+          <% if (!ordres.length) { %><p class="muted"><%= t('prod.noOrder') %></p><% } %>
+          <% ordres.forEach((o) => { %>
+            <div class="card">
+              <div class="card-head">
+                <h3>OF <%= o.id %> — <%= o.label %> × <%= o.quantity %></h3>
+                <span class="tag <%= etats[o.status][1] %>"><%= t('prod.st.' + etats[o.status][0]) %></span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th><%= t('prod.component') %></th><th class="num"><%= t('prod.need') %></th><% if (o.ouvert) { %><th class="num"><%= t('prod.available') %></th><th class="num"><%= t('prod.missing') %></th><% } %></tr></thead>
+                  <tbody>
+                    <% o.lignes.forEach((l) => { %>
+                      <tr>
+                        <td><%= l.label %></td>
+                        <td class="num"><%= l.quantity %> <%= l.unit %></td>
+                        <% if (o.ouvert) { %>
+                          <td class="num"><%= l.dispo %></td>
+                          <td class="num"><% if (l.manque > 0) { %><span class="tag tag-danger"><%= l.manque %></span><% } else { %>—<% } %></td>
+                        <% } %>
+                      </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+              <% if (o.status !== 'Annulé') { %>
+                <p class="hint"><%= t(o.status === 'Terminé' ? 'prod.cost' : 'prod.costEstimate', { total: money(o.total), unit: money(o.unitaire) }) %><% if (o.sansPrix) { %> <%= t('prod.noPrice') %><% } %></p>
+              <% } %>
+              <% if (o.ouvert) { %>
+                <% if (o.status === 'Brouillon') { %>
+                  <form method="POST" action="/production/ordres/<%= o.id %>/lancer" class="inline-form">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <button type="submit" class="btn btn-primary"><%= t('prod.launch') %></button>
+                  </form>
+                <% } else { %>
+                  <form method="POST" action="/production/ordres/<%= o.id %>/terminer" class="inline-form" data-confirm="<%= t('prod.confirmDone') %>">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <button type="submit" class="btn btn-primary"><%= t('prod.finish') %></button>
+                  </form>
+                <% } %>
+                <form method="POST" action="/production/ordres/<%= o.id %>/annuler" class="inline-form">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <button type="submit" class="btn"><%= t('common.cancel') %></button>
+                </form>
+              <% } %>
+            </div>
+          <% }) %>
+        </section>
+
+        <section class="tab-panel" id="nomenclatures">
+          <div class="card">
+            <div class="card-head"><h3><%= t('prod.newBom') %></h3></div>
+            <form method="POST" action="/production/nomenclatures" class="form-grid">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <label><span><%= t('prod.finished') %></span>
+                <select name="item_id" required><% articles.forEach((a) => { %><option value="<%= a.id %>"><%= a.label %></option><% }) %></select>
+              </label>
+              <label><span><%= t('common.title') %></span><input type="text" name="name" maxlength="120" /></label>
+              <div class="span-2"><button type="submit" class="btn btn-primary btn-block"><%= t('common.save') %></button></div>
+            </form>
+            <p class="hint"><%= t('prod.perUnit') %></p>
+          </div>
+
+          <% if (!nomenclatures.length) { %><p class="muted"><%= t('prod.noBom') %></p><% } %>
+          <% nomenclatures.forEach((b) => { %>
+            <div class="card">
+              <div class="card-head"><h3><%= b.name %> — <%= b.produit %></h3></div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th><%= t('prod.component') %></th><th class="num"><%= t('common.quantity') %></th><th></th></tr></thead>
+                  <tbody>
+                    <% b.lignes.forEach((l) => { %>
+                      <tr>
+                        <td><%= l.label %></td>
+                        <td class="num"><%= l.quantity %> <%= l.unit %></td>
+                        <td>
+                          <form method="POST" action="/production/composants/<%= l.id %>/supprimer" class="inline-form">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                            <button type="submit" class="btn"><%= t('common.delete') %></button>
+                          </form>
+                        </td>
+                      </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+              <p class="hint"><%= t('prod.unitCost', { unit: money(b.cout) }) %><% if (b.sansPrix) { %> <%= t('prod.noPrice') %><% } %></p>
+              <form method="POST" action="/production/nomenclatures/<%= b.id %>/composants" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <select name="item_id" required aria-label="<%= t('prod.component') %>"><% articles.filter((a) => a.id !== b.item_id).forEach((a) => { %><option value="<%= a.id %>"><%= a.label %></option><% }) %></select>
+                <input type="text" name="quantity" inputmode="decimal" required aria-label="<%= t('common.quantity') %>" placeholder="<%= t('common.quantity') %>" />
+                <button type="submit" class="btn"><%= t('prod.addComponent') %></button>
+              </form>
+              <form method="POST" action="/production/nomenclatures/<%= b.id %>/supprimer" class="inline-form" data-confirm="<%= t('prod.confirmDelete') %>">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button type="submit" class="btn"><%= t('common.delete') %></button>
+              </form>
+            </div>
+          <% }) %>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="<%= asset('/js/theme.js') %>"></script>
+  <script src="<%= asset('/js/admin.js') %>"></script>
+  <script src="<%= asset('/js/confirm.js') %>"></script>
+</body>
+</html>

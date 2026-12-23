@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>">
+<head>
+  <%- include('partials/head', { title: t('prt.publicTitre') + ' — ' + t('app.name') }) %>
+</head>
+<body class="auth-body">
+  <header class="auth-top">
+    <div class="auth-brand">
+      <span class="brand-mark"><%= brandInitials %></span>
+      <span class="brand-text"><span class="brand-name"><%= companyName %></span></span>
+    </div>
+    <%- include('partials/theme-toggle') %>
+  </header>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1><%= t('prt.publicTitre') %></h1>
+      <% if (titre) { %><p class="auth-sub"><%= titre %></p><% } %>
+      <% if (erreur) { %><div class="flash flash-error"><%= erreur %></div><% } %>
+      <% if (action) { %>
+        <form method="POST" action="<%= action %>" class="auth-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <% if (protege) { %>
+            <label>
+              <span><%= t('auth.password') %></span>
+              <input type="password" name="password" required autocomplete="off" />
+            </label>
+          <% } %>
+          <button type="submit" class="btn btn-primary btn-block"><%= t('prt.telecharger') %></button>
+        </form>
+      <% } %>
+    </div>
+  </main>
+
+  <script src="<%= asset('/js/theme.js') %>"></script>
+</body>
+</html>

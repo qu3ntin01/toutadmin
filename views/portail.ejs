@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>">
+<head>
+  <% const titrePage = !acces ? t('ptl.titre') : t(acces.kind === 'projet' ? 'ptl.titreProjet' : 'ptl.titreFournisseur'); %>
+  <%- include('partials/head', { title: titrePage + ' — ' + t('app.name') }) %>
+</head>
+<body>
+  <% const nb = (n) => Number(n).toLocaleString(locale, { maximumFractionDigits: 2 }); %>
+  <% const day = (iso) => (iso ? new Date(String(iso).slice(0, 10) + 'T00:00:00Z').toLocaleDateString(locale, { timeZone: 'UTC' }) : '—'); %>
+  <header class="auth-top">
+    <div class="auth-brand">
+      <span class="brand-text"><span class="brand-name"><%= societe || companyName %></span></span>
+    </div>
+    <%- include('partials/theme-toggle') %>
+  </header>
+
+  <main class="page stack">
+    <h1><%= titrePage %></h1>
+    <% if (acces && acces.nom) { %><p class="auth-sub"><%= acces.nom %></p><% } %>
+    <% if (flash) { %><div class="flash flash-<%= flash.type %>"><%= flash.message %></div><% } %>
+    <% if (erreur) { %><div class="flash flash-error"><%= erreur %></div><% } %>
+
+    <% if (acces && acces.verrouille) { %>
+      <div class="card">
+        <form method="POST" action="<%= base %>/acces" class="auth-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <label><span><%= t('auth.password') %></span><input type="password" name="password" required autocomplete="off" /></label>
+          <button type="submit" class="btn btn-primary btn-block"><%= t('ptl.acceder') %></button>
+        </form>
+      </div>
+    <% } %>
+
+    <% if (projet) { %>
+      <div class="card">
+        <div class="card-head"><h3><%= projet.name %></h3><span class="tag"><%= st(projet.status) %></span></div>
+        <p class="cell-sub"><%= t('common.start') %> : <%= day(projet.start) %> · <%= t('erp.dueDate') %> : <%= day(projet.due) %></p>
+        <% if (projet.avancement !== null) { %>
+          <p><%= t('ptl.avancement') %> : <strong><%= projet.avancement %> %</strong></p>
+          <progress max="100" value="<%= projet.avancement %>"></progress>
+        <% } %>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3><%= t('ptl.jalons') %></h3></div>
+        <% if (!projet.jalons.length) { %><div class="empty-state"><%= t('ptl.vide') %></div><% } else { %>
+          <div class="table-wrap"><table>
+            <thead><tr><th><%= t('common.title') %></th><th><%= t('erp.dueDate') %></th><th><%= t('ptl.atteint') %></th></tr></thead>
+            <tbody>
+              <% projet.jalons.forEach((m) => { %><tr><td><%= m.title %></td><td><%= day(m.due_date) %></td><td><%= day(m.reached_on) %></td></tr><% }) %>
+            </tbody>
+          </table></div>
+        <% } %>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3><%= t('ptl.livrables') %></h3></div>
+        <% if (!projet.livrables.length) { %><div class="empty-state"><%= t('ptl.vide') %></div><% } else { %>
+          <div class="table-wrap"><table>
+            <thead><tr><th><%= t('common.title') %></th><th><%= t('common.status') %></th><th><%= t('erp.dueDate') %></th></tr></thead>
+            <tbody>
+              <% projet.livrables.forEach((l) => { %><tr><td><%= l.title %></td><td><%= st(l.status) %></td><td><%= day(l.due_date) %></td></tr><% }) %>
+            </tbody>
+          </table></div>
+        <% } %>
+      </div>
+    <% } %>
+
+    <% if (acces && acces.kind === 'fournisseur' && !acces.verrouille) { %>
+      <h2><%= t('ptl.consultations') %></h2>
+      <% if (!consultations.length) { %><div class="card"><div class="empty-state"><%= t('ptl.vide') %></div></div><% } %>
+      <% consultations.forEach((c) => { %>
+        <div class="card">
+          <div class="card-head">
+            <h3><%= c.reference %> — <%= c.title %></h3>
+            <% if (c.retenue) { %><span class="tag tag-success"><%= t('ptl.retenue') %></span><% } else if (!c.ouvert) { %><span class="tag"><%= t('ptl.close') %></span><% } %>
+          </div>
+          <% if (c.dueOn) { %><p class="cell-sub"><%= t('ptl.limite') %> : <%= day(c.dueOn) %></p><% } %>
+          <% if (c.ouvert) { %>
+            <form method="POST" action="<%= base %>/offres/<%= c.offerId %>" class="form-grid">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <% c.lignes.forEach((l) => { %>
+                <label class="span-2"><span><%= l.label %> × <%= nb(l.quantity) %> — <%= t('ptl.prixUnitaire') %></span>
+                  <input type="text" name="price_<%= l.id %>" inputmode="decimal" value="<%= l.prix === undefined ? '' : l.prix %>" />
+                </label>
+              <% }) %>
+              <label><span><%= t('ptl.delai') %></span><input type="number" name="delivery_days" min="0" max="3650" value="<%= c.delai === null ? '' : c.delai %>" /></label>
+              <label><span><%= t('ptl.commentaire') %></span><input type="text" name="note" maxlength="500" value="<%= c.note %>" /></label>
+              <div class="span-2"><button type="submit" class="btn btn-primary btn-block"><%= t('ptl.envoyer') %></button></div>
+            </form>
+          <% } else { %>
+            <div class="table-wrap"><table>
+              <thead><tr><th><%= t('common.title') %></th><th class="num"><%= t('common.quantity') %></th><th class="num"><%= t('ptl.prixUnitaire') %></th></tr></thead>
+              <tbody>
+                <% c.lignes.forEach((l) => { %><tr><td><%= l.label %></td><td class="num"><%= nb(l.quantity) %></td><td class="num"><%= l.prix === undefined ? '—' : nb(l.prix) + ' €' %></td></tr><% }) %>
+              </tbody>
+            </table></div>
+          <% } %>
+        </div>
+      <% }) %>
+
+      <h2><%= t('ptl.commandes') %></h2>
+      <% if (!commandes.length) { %><div class="card"><div class="empty-state"><%= t('ptl.vide') %></div></div><% } %>
+      <% commandes.forEach((o) => { %>
+        <div class="card">
+          <div class="card-head"><h3><%= o.reference %></h3><span class="tag"><%= st(o.status) %></span></div>
+          <p class="cell-sub"><%= t('common.date') %> : <%= day(o.ordered_on) %> · <%= t('ptl.livraison') %> : <%= day(o.expected_on) %></p>
+          <div class="table-wrap"><table>
+            <thead><tr><th><%= t('common.title') %></th><th class="num"><%= t('common.quantity') %></th><th class="num"><%= t('ptl.prixUnitaire') %></th></tr></thead>
+            <tbody>
+              <% o.lignes.forEach((l) => { %><tr><td><%= l.label %></td><td class="num"><%= nb(l.quantity) %></td><td class="num"><%= nb(l.unit_price) %> €</td></tr><% }) %>
+              <tr><td class="cell-strong" colspan="2"><%= t('ptl.totalHt') %></td><td class="num cell-strong"><%= nb(o.total) %> €</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      <% }) %>
+    <% } %>
+  </main>
+
+  <script src="<%= asset('/js/theme.js') %>"></script>
+</body>
+</html>

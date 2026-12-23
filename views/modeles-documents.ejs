@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>"<%- railAttrs %>>
+<head>
+  <%- include('partials/head', { title: t('mdl.title') + ' — ' + t('app.name') }) %>
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <%- include('partials/services-sidebar') %>
+
+    <div class="app-main">
+      <%- include('partials/app-header', {
+        headerTitle: t('mdl.title'),
+        headerSubtitle: t('mdl.lede'),
+        onglets: [
+          currentUser.role === 'admin'
+          ? { href: '/admin', label: t('nav.adminConsole'), icon: 'settings' }
+          : { href: '/mon-espace', label: t('nav.mySpace'), icon: 'home' }
+        ]
+      }) %>
+
+      <main class="page">
+        <% if (flash) { %><div class="flash flash-<%= flash.type %>"><%= flash.message %></div><% } %>
+
+        <% modeles.forEach((m) => { %>
+          <section class="card">
+            <div class="card-head">
+              <h3><%= m.name %></h3>
+              <span class="tag"><%= t('mdl.kind.' + m.kind) %></span>
+            </div>
+            <% if (demande(m.body, 'salarie') && !rh) { %>
+              <p class="card-sub"><%= t('mdl.err.hr') %></p>
+            <% } else { %>
+              <form method="POST" action="/modeles-documents/<%= m.id %>/generer" class="form-grid">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <% if (demande(m.body, 'salarie')) { %>
+                  <label><span><%= t('mdl.employee') %></span>
+                    <select name="user_id" required>
+                      <option value="">—</option>
+                      <% salaries.forEach((u) => { %><option value="<%= u.id %>"><%= u.last_name %> <%= u.first_name %></option><% }) %>
+                    </select>
+                  </label>
+                <% } %>
+                <% if (demande(m.body, 'tiers')) { %>
+                  <label><span><%= t('mdl.party') %></span>
+                    <select name="partner_id" required>
+                      <option value="">—</option>
+                      <% tiers.forEach((p) => { %><option value="<%= p.id %>"><%= p.name %></option><% }) %>
+                    </select>
+                  </label>
+                <% } %>
+                <label><span><%= t('mdl.date') %></span><input type="date" name="date" value="<%= today %>" /></label>
+                <div class="span-2"><button type="submit" class="btn btn-primary"><%= t('mdl.generate') %></button></div>
+              </form>
+            <% } %>
+            <details>
+              <summary><%= t('common.edit') %></summary>
+              <form method="POST" action="/modeles-documents/<%= m.id %>/modifier" class="form-grid">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <label><span><%= t('mdl.name') %></span><input name="name" value="<%= m.name %>" required maxlength="160" /></label>
+                <label><span><%= t('mdl.kind') %></span>
+                  <select name="kind"><% kinds.forEach((k) => { %><option value="<%= k %>" <%= k === m.kind ? 'selected' : '' %>><%= t('mdl.kind.' + k) %></option><% }) %></select>
+                </label>
+                <label class="span-2"><span><%= t('mdl.body') %></span><textarea name="body" rows="12" required maxlength="20000"><%= m.body %></textarea></label>
+                <div class="span-2"><button type="submit" class="btn"><%= t('common.save') %></button></div>
+              </form>
+              <form method="POST" action="/modeles-documents/<%= m.id %>/supprimer" data-confirm="<%= t('mdl.confirmDelete') %>">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button type="submit" class="btn btn-sm btn-quiet"><%= t('common.delete') %></button>
+              </form>
+            </details>
+          </section>
+        <% }) %>
+        <% if (!modeles.length) { %><p class="card-sub"><%= t('mdl.empty') %></p><% } %>
+
+        <section class="card">
+          <div class="card-head"><h3><%= t('mdl.new') %></h3></div>
+          <p class="card-sub"><%= t('mdl.variables') %> <% variables.forEach((v) => { %><code>{{<%= v %>}}</code> <% }) %></p>
+          <form method="POST" action="/modeles-documents" class="form-grid">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <label><span><%= t('mdl.name') %></span><input name="name" required maxlength="160" /></label>
+            <label><span><%= t('mdl.kind') %></span>
+              <select name="kind"><% kinds.forEach((k) => { %><option value="<%= k %>"><%= t('mdl.kind.' + k) %></option><% }) %></select>
+            </label>
+            <label class="span-2"><span><%= t('mdl.body') %></span><textarea name="body" rows="12" required maxlength="20000"></textarea></label>
+            <div class="span-2"><button type="submit" class="btn btn-primary"><%= t('common.save') %></button></div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="<%= asset('/js/theme.js') %>"></script>
+  <script src="<%= asset('/js/admin.js') %>"></script>
+  <script src="<%= asset('/js/confirm.js') %>"></script>
+</body>
+</html>

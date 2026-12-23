@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>"<%- railAttrs %>>
+<head>
+  <%- include('partials/head', { title: t('etb.titre') + ' — ' + t('app.name') }) %>
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <%- include('partials/services-sidebar') %>
+
+    <div class="app-main">
+      <%- include('partials/app-header', { headerTitle: t('etb.titre'), headerSubtitle: t('etb.sousTitre') }) %>
+
+      <main class="page">
+        <% if (flash) { %><div class="flash flash-<%= flash.type %>"><%= flash.message %></div><% } %>
+
+        <div class="card">
+          <div class="card-head"><h3><%= t('etb.source') %></h3></div>
+          <p>
+            <% sources.forEach((s) => { %>
+              <a class="btn btn-sm <%= params.s === s ? 'btn-primary' : 'btn-outline' %>" href="/etats?s=<%= s %>"><%= t('etb.src.' + s) %></a>
+            <% }) %>
+          </p>
+          <%- include('partials/vues', { ecran: 'etats', vuesListe: vuesListe, enCours: enCours, retour: '/etats' }) %>
+        </div>
+
+        <% if (params.s) { %>
+          <% const cles = Object.keys(colonnes); %>
+          <div class="card">
+            <form method="GET" action="/etats" class="stack etats-form">
+              <input type="hidden" name="s" value="<%= params.s %>" />
+              <fieldset>
+                <legend><%= t('etb.colonnes') %></legend>
+                <% cles.forEach((c) => { %>
+                  <label class="check-row"><input type="checkbox" name="c_<%= c %>" value="1" <%= params['c_' + c] ? 'checked' : '' %> /><span><%= t('etb.col.' + c) %></span></label>
+                <% }) %>
+              </fieldset>
+              <fieldset>
+                <legend><%= t('etb.filtres') %></legend>
+                <% for (let i = 1; i <= moteur.FILTRES_MAX; i += 1) { %>
+                  <div class="etats-filtre">
+                    <select name="f<%= i %>c" aria-label="<%= t('etb.champ') %> <%= i %>">
+                      <option value="">—</option>
+                      <% cles.forEach((c) => { %><option value="<%= c %>" <%= params['f' + i + 'c'] === c ? 'selected' : '' %>><%= t('etb.col.' + c) %></option><% }) %>
+                    </select>
+                    <select name="f<%= i %>o" aria-label="<%= t('etb.operateur') %> <%= i %>">
+                      <% ['eq', 'ne', 'contient', 'commence', 'gt', 'ge', 'lt', 'le', 'vide', 'nonvide'].forEach((o) => { %>
+                        <option value="<%= o %>" <%= params['f' + i + 'o'] === o ? 'selected' : '' %>><%= moteur.SIGNES[o] ? moteur.SIGNES[o].replace('<>', '≠').replace('>=', '≥').replace('<=', '≤') : t('etb.op.' + o) %></option>
+                      <% }) %>
+                    </select>
+                    <input type="text" name="f<%= i %>v" value="<%= params['f' + i + 'v'] || '' %>" maxlength="100" aria-label="<%= t('etb.valeur') %> <%= i %>" />
+                  </div>
+                <% } %>
+                <p class="muted"><%= t('etb.aide') %></p>
+              </fieldset>
+              <label><span><%= t('etb.regrouper') %></span>
+                <select name="g">
+                  <option value="">—</option>
+                  <% cles.forEach((c) => { %><option value="<%= c %>" <%= params.g === c ? 'selected' : '' %>><%= t('etb.col.' + c) %></option><% }) %>
+                </select>
+              </label>
+              <label><span><%= t('etb.mesure') %></span>
+                <select name="m">
+                  <option value="">—</option>
+                  <% moteur.MESURES.forEach((m) => { %><option value="<%= m %>" <%= params.m === m ? 'selected' : '' %>><%= t('etb.mesure.' + m) %></option><% }) %>
+                </select>
+              </label>
+              <label><span><%= t('etb.champ') %></span>
+                <select name="a">
+                  <option value="">—</option>
+                  <% cles.filter((c) => colonnes[c].type === 'nombre').forEach((c) => { %><option value="<%= c %>" <%= params.a === c ? 'selected' : '' %>><%= t('etb.col.' + c) %></option><% }) %>
+                </select>
+              </label>
+              <label><span><%= t('etb.tri') %></span>
+                <select name="tri">
+                  <option value="">—</option>
+                  <% cles.forEach((c) => { %><option value="<%= c %>" <%= params.tri === c ? 'selected' : '' %>><%= t('etb.col.' + c) %></option><% }) %>
+                </select>
+              </label>
+              <label class="check-row"><input type="checkbox" name="sens" value="desc" <%= params.sens === 'desc' ? 'checked' : '' %> /><span><%= t('etb.decroissant') %></span></label>
+              <button type="submit" class="btn btn-primary"><%= t('etb.afficher') %></button>
+            </form>
+          </div>
+
+          <div class="card">
+            <% if (!resultat.ok) { %>
+              <div class="flash flash-error"><%= t(resultat.message) %></div>
+            <% } else { %>
+              <% if (resultat.ignore) { %><div class="flash flash-error"><%= t('etb.ignore') %></div><% } %>
+              <% if (resultat.tronque) { %><p class="muted"><%= t('etb.tronque', { n: resultat.lignes.length }) %></p><% } %>
+              <% if (!resultat.ignore) { %><p><a class="btn btn-sm btn-outline" href="/etats/export.csv?<%= enCours %>"><%= t('etb.exporter') %></a></p><% } %>
+              <% if (!resultat.lignes.length) { %>
+                <div class="empty-state"><%= t('etb.aucune') %></div>
+              <% } else { %>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><% resultat.colonnes.forEach((c) => { %><th><%= moteur.entete(c, t) %></th><% }) %></tr></thead>
+                    <tbody>
+                      <% resultat.lignes.forEach((l) => { %>
+                        <tr><% l.forEach((v) => { %><td><%= v === null || v === '' ? '—' : v %></td><% }) %></tr>
+                      <% }) %>
+                    </tbody>
+                  </table>
+                </div>
+              <% } %>
+            <% } %>
+          </div>
+        <% } %>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

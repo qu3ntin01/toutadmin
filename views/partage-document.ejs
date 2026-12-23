@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>"<%- railAttrs %>>
+<head>
+  <%- include('partials/head', { title: t('prt.partager') + ' — ' + t('app.name') }) %>
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <%- include('partials/services-sidebar') %>
+
+    <div class="app-main">
+      <%- include('partials/app-header', { headerTitle: t('prt.partager'), headerSubtitle: document.title, backHref: '/rh#documents', backLabel: t('erp.documents') }) %>
+
+      <main class="page">
+        <% if (flash) { %><div class="flash flash-<%= flash.type %>"><%= flash.message %></div><% } %>
+        <% const moment = (iso) => new Date(iso).toLocaleString(locale); %>
+        <% if (lien) { %>
+          <div class="card">
+            <div class="card-head"><h3><%= t('prt.lienCree') %></h3></div>
+            <p class="muted"><%= t('prt.lienUneFois') %></p>
+            <input type="text" readonly value="<%= lien %>" />
+          </div>
+        <% } %>
+
+        <div class="card">
+          <div class="card-head"><h3><%= t('prt.fichier') %></h3></div>
+          <p class="cell-sub"><%= document.original_name || t('prt.aucunFichier') %></p>
+          <form method="POST" action="/partages/documents/<%= document.id %>/fichier" enctype="multipart/form-data" class="stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <input type="file" name="fichier" accept=".pdf,.docx,.png,.jpg,.jpeg" required />
+            <button type="submit" class="btn btn-ghost"><%= t('prt.joindre') %></button>
+          </form>
+        </div>
+
+        <% if (document.file_name) { %>
+          <div class="card">
+            <div class="card-head"><h3><%= t('prt.nouveauLien') %></h3></div>
+            <form method="POST" action="/partages/documents/<%= document.id %>/liens" class="stack">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <label><span><%= t('prt.dureeJours') %></span><input type="number" name="jours" value="7" min="1" max="<%= dureeMax %>" required /></label>
+              <label><span><%= t('prt.mdpFacultatif') %></span><input type="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" /></label>
+              <button type="submit" class="btn btn-primary"><%= t('prt.creerLien') %></button>
+            </form>
+          </div>
+        <% } %>
+
+        <div class="card">
+          <div class="card-head"><h3><%= t('prt.liens') %> <span class="muted">(<%= shares.length %>)</span></h3></div>
+          <% if (!shares.length) { %>
+            <div class="empty-state"><%= t('prt.aucunLien') %></div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th><%= t('common.date') %></th><th><%= t('prt.expire') %></th><th><%= t('prt.etat') %></th><th><%= t('prt.journal') %></th><th class="actions"></th></tr></thead>
+                <tbody>
+                  <% shares.forEach((s) => { %>
+                    <tr>
+                      <td><%= moment(s.created_at.replace(' ', 'T') + 'Z') %></td>
+                      <td><%= moment(s.expires_at) %></td>
+                      <td><%= t('prt.statut.' + s.statut) %><%= s.password_hash ? ' · ' + t('auth.password') : '' %></td>
+                      <td>
+                        <%= s.downloads.length %>
+                        <% s.downloads.forEach((d) => { %><div class="cell-sub"><%= moment(d.downloaded_at) %> · <%= d.ip %> · <%= d.user_agent %></div><% }) %>
+                      </td>
+                      <td class="actions">
+                        <% if (s.statut === 'actif') { %>
+                          <form method="POST" action="/partages/documents/<%= document.id %>/liens/<%= s.id %>/revoquer">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                            <button type="submit" class="btn btn-danger btn-sm"><%= t('prt.revoquer') %></button>
+                          </form>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="<%= asset('/js/theme.js') %>"></script>
+  <script src="<%= asset('/js/admin.js') %>"></script>
+  <script src="<%= asset('/js/confirm.js') %>"></script>
+</body>
+</html>

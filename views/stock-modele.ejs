@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>"<%- railAttrs %>>
+<head>
+  <%- include('partials/head', { title: modele.label + ' — ' + t('app.name') }) %>
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <%- include('partials/services-sidebar') %>
+
+    <div class="app-main">
+      <%- include('partials/app-header', { headerTitle: modele.label, headerSubtitle: t('vrt.nbVariantes', { count: variantList.length }), backHref: '/stock#articles' }) %>
+
+      <main class="page">
+        <% if (flash) { %><div class="flash flash-<%= flash.type %>"><%= flash.message %></div><% } %>
+
+        <div class="card">
+          <div class="card-head"><h3><%= t('vrt.attributs') %></h3></div>
+          <form method="POST" action="/stock/modeles/<%= modele.id %>/attributs" class="stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <div class="form-grid">
+              <% Array.from({ length: maxAttributs }).forEach((_, n) => { %>
+                <% const a = modele.attributes[n]; %>
+                <label><span><%= t('vrt.attribut', { n: n + 1 }) %></span><input type="text" name="attr_name_<%= n %>" maxlength="40" value="<%= a ? a.name : '' %>" /></label>
+                <label><span><%= t('vrt.valeurs') %></span><input type="text" name="attr_values_<%= n %>" maxlength="600" value="<%= a ? a.values.join(', ') : '' %>" /></label>
+              <% }) %>
+            </div>
+            <button type="submit" class="btn"><%= t('common.save') %></button>
+          </form>
+          <form method="POST" action="/stock/modeles/<%= modele.id %>/generer" class="stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button type="submit" class="btn btn-primary"><%= t('vrt.generer') %></button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3><%= t('vrt.variantes') %></h3></div>
+          <% if (!variantList.length) { %>
+            <div class="empty-state"><%= t('vrt.aucune') %></div>
+          <% } %>
+          <% variantList.forEach((i) => { %>
+            <form method="POST" action="/stock/articles/<%= i.id %>/fiche" class="var-item">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <p><strong><%= i.variant %></strong> <span class="cell-sub"><%= i.stock %> <%= i.unit %></span></p>
+              <div class="form-grid">
+                <label><span><%= t('common.reference') %></span><input type="text" name="reference" maxlength="60" value="<%= i.reference %>" /></label>
+                <label><span><%= t('vrt.codeBarres') %></span><input type="text" name="barcode" maxlength="80" value="<%= i.barcode %>" /></label>
+                <label><span><%= t('stk.unitPrice') %></span><input type="text" name="unit_price" inputmode="decimal" value="<%= i.unit_price === null ? '' : i.unit_price %>" /></label>
+              </div>
+              <button type="submit" class="btn btn-sm"><%= t('common.save') %></button>
+            </form>
+          <% }) %>
+        </div>
+
+        <form method="POST" action="/stock/modeles/<%= modele.id %>/supprimer" data-confirm="<%= t('vrt.confirmerSupprimer') %>">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button type="submit" class="btn btn-danger btn-sm"><%= t('vrt.supprimer') %></button>
+        </form>
+      </main>
+    </div>
+  </div>
+
+  <script src="<%= asset('/js/theme.js') %>"></script>
+  <script src="<%= asset('/js/admin.js') %>"></script>
+  <script src="<%= asset('/js/confirm.js') %>"></script>
+</body>
+</html>

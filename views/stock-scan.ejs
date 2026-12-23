@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>"<%- railAttrs %>>
+<head>
+  <%- include('partials/head', { title: t('scn.titre') + ' — ' + t('app.name') }) %>
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <%- include('partials/services-sidebar') %>
+
+    <div class="app-main">
+      <%- include('partials/app-header', { headerTitle: t('scn.titre'), headerSubtitle: count ? count.reference : '', backHref: '/stock' }) %>
+
+      <main class="page scan-page">
+        <% if (flash) { %><div class="flash flash-<%= flash.type %>"><%= flash.message %></div><% } %>
+
+        <p class="scan-modes">
+          <a class="btn <%= mode === 'mouvement' ? 'btn-primary' : '' %>" href="/stock/scan?mode=mouvement"><%= t('common.movements') %></a>
+          <a class="btn <%= mode === 'inventaire' ? 'btn-primary' : '' %>" href="/stock/scan?mode=inventaire"><%= t('invt.onglet') %></a>
+        </p>
+
+        <% if (mode === 'inventaire' && !count) { %>
+          <div class="card"><div class="empty-state"><%= t('scn.aucunInventaire') %></div></div>
+        <% } else { %>
+          <div class="card">
+            <form method="GET" action="/stock/scan" class="stack" id="scan-form">
+              <input type="hidden" name="mode" value="<%= mode %>" />
+              <% if (count) { %>
+                <label><span><%= t('invt.onglet') %></span>
+                  <select name="count">
+                    <% ouverts.forEach((c) => { %><option value="<%= c.id %>" <%= c.id === count.id ? 'selected' : '' %>><%= c.reference %> — <%= c.label %></option><% }) %>
+                  </select>
+                </label>
+              <% } %>
+              <label><span><%= t('scn.code') %></span>
+                <input type="text" name="code" id="scan-code" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" required <%= item ? '' : 'autofocus' %> />
+              </label>
+              <button type="submit" class="btn btn-primary btn-block"><%= t('scn.chercher') %></button>
+              <button type="button" class="btn btn-block" id="scan-camera" hidden><%= t('scn.camera') %></button>
+              <video id="scan-video" class="scan-video" playsinline muted hidden></video>
+              <p class="hint" id="scan-refus" hidden><%= t('scn.cameraRefusee') %></p>
+              <p class="hint"><%= t('scn.aide') %></p>
+            </form>
+          </div>
+
+          <% if (inconnu) { %><div class="flash flash-error"><%= t('scn.inconnu', { code: saisi }) %></div><% } %>
+
+          <% if (choix.length) { %>
+            <div class="card">
+              <% choix.forEach((c) => { %>
+                <p><a class="btn btn-block" href="/stock/scan?mode=<%= mode %><%= count ? '&count=' + count.id : '' %>&item=<%= c.id %>"><%= c.label %></a></p>
+              <% }) %>
+            </div>
+          <% } %>
+
+          <% if (item) { %>
+            <div class="card">
+              <div class="card-head"><h3><%= item.label %></h3></div>
+              <p class="cell-sub"><%= [item.reference, item.barcode].filter(Boolean).join(' · ') %></p>
+              <p><%= t('stk.stock') %> : <strong><%= item.stock %> <%= item.unit %></strong></p>
+
+              <% if (mode === 'mouvement') { %>
+                <form method="POST" action="/stock/scan/mouvement" class="stack">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <input type="hidden" name="item_id" value="<%= item.id %>" />
+                  <label><span><%= t('common.type') %></span>
+                    <select name="kind" required><% movementKinds.forEach((k) => { %><option value="<%= k %>"><%= k %></option><% }) %></select>
+                  </label>
+                  <label><span><%= t('common.quantity') %></span><input type="text" name="quantity" inputmode="decimal" value="1" required autofocus /></label>
+                  <label><span><%= t('common.reason') %></span><input type="text" name="reason" maxlength="200" /></label>
+                  <button type="submit" class="btn btn-primary btn-block"><%= t('common.save') %></button>
+                </form>
+              <% } else if (!lineList.length) { %>
+                <p class="flash flash-error"><%= t('scn.horsInventaire') %></p>
+              <% } else { %>
+                <form method="POST" action="/stock/scan/comptage" class="stack">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <input type="hidden" name="count_id" value="<%= count.id %>" />
+                  <input type="hidden" name="item_id" value="<%= item.id %>" />
+                  <% lineList.forEach((l, n) => { %>
+                    <label>
+                      <span><%= l.warehouse_code ? [l.warehouse_code, l.location_code, l.lot_code].filter(Boolean).join(' / ') : t('invt.nonAffecte') %> — <%= t('invt.compte') %></span>
+                      <input type="text" name="counted_<%= l.id %>" inputmode="decimal" value="<%= l.counted === null ? '' : l.counted %>" <%= n === 0 ? 'autofocus' : '' %> />
+                    </label>
+                  <% }) %>
+                  <button type="submit" class="btn btn-primary btn-block"><%= t('invt.enregistrer') %></button>
+                </form>
+              <% } %>
+            </div>
+          <% } %>
+        <% } %>
+      </main>
+    </div>
+  </div>
+
+  <script src="<%= asset('/js/theme.js') %>"></script>
+  <script src="<%= asset('/js/admin.js') %>"></script>
+  <script src="<%= asset('/js/scan.js') %>"></script>
+</body>
+</html>

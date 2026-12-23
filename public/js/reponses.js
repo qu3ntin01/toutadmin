@@ -1,0 +1,1 @@
+(()=>{const e=document.querySelector("[data-reponse]"),t=document.querySelector('textarea[name="body"]');e&&t&&e.addEventListener("change",()=>{const n=e.options[e.selectedIndex].dataset.texte;n&&(t.value=t.value.trim()?`${t.value.trimEnd()}\n\n${n}`:n),e.selectedIndex=0,t.focus()})})();

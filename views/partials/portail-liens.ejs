@@ -1,0 +1,41 @@
+
+<div class="card">
+  <div class="card-head"><h3><%= t('ptl.acces') %></h3></div>
+  <% if (lienCree) { %>
+    <p class="muted"><%= t('prt.lienUneFois') %></p>
+    <input type="text" readonly value="<%= lienCree %>" />
+  <% } %>
+  <form method="POST" action="<%= action %>" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <% if (fournisseurs) { %>
+      <label><span><%= t('aof.fournisseur') %></span>
+        <select name="partner_id" required><% fournisseurs.forEach((f) => { %><option value="<%= f.partner_id %>"><%= f.partner_name %></option><% }) %></select>
+      </label>
+    <% } %>
+    <label><span><%= t('prt.dureeJours') %></span><input type="number" name="jours" value="30" min="1" max="90" required /></label>
+    <label><span><%= t('prt.mdpFacultatif') %></span><input type="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" /></label>
+    <button type="submit" class="btn btn-primary"><%= t('prt.creerLien') %></button>
+  </form>
+  <% if (liens.length) { %>
+    <div class="table-wrap"><table>
+      <thead><tr><th><%= t('common.date') %></th><th><%= t('prt.expire') %></th><th><%= t('prt.etat') %></th><th class="actions"></th></tr></thead>
+      <tbody>
+        <% liens.forEach((l) => { %>
+          <tr>
+            <td><%= new Date(l.created_at.replace(' ', 'T') + 'Z').toLocaleDateString(locale) %><% if (l.nom) { %><div class="cell-sub"><%= l.nom %></div><% } %></td>
+            <td><%= new Date(l.expires_at).toLocaleDateString(locale) %></td>
+            <td><%= t('prt.statut.' + l.statut) %></td>
+            <td class="actions">
+              <% if (l.statut === 'actif') { %>
+                <form method="POST" action="<%= action %>/<%= l.id %>/revoquer">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <button type="submit" class="btn btn-danger btn-sm"><%= t('prt.revoquer') %></button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</div>
