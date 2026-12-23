@@ -1,0 +1,27 @@
+<div class="card">
+  <div class="card-head"><h3><%= t('vrt.modeles') %></h3></div>
+  <p class="hint"><%= t('vrt.aide') %></p>
+  <% if (modelesListe.length) { %>
+    <ul class="var-list">
+      <% modelesListe.forEach((m) => { %>
+        <li><a href="/stock/modeles/<%= m.id %>"><%= m.label %></a> <span class="cell-sub"><%= t('vrt.nbVariantes', { count: m.nb_variantes }) %></span></li>
+      <% }) %>
+    </ul>
+  <% } %>
+  <form method="POST" action="/stock/modeles" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <div class="form-grid">
+      <label><span><%= t('common.designation') %></span><input type="text" name="label" maxlength="120" required /></label>
+      <label><span><%= t('common.reference') %></span><input type="text" name="reference" maxlength="40" /></label>
+      <label><span><%= t('common.unit') %></span><input type="text" name="unit" maxlength="20" value="unité" /></label>
+      <label><span><%= t('common.type') %></span><input type="text" name="category" maxlength="80" /></label>
+      <label><span><%= t('stk.unitPrice') %></span><input type="text" name="unit_price" inputmode="decimal" /></label>
+      <label><span><%= t('stk.alertThreshold') %></span><input type="text" name="stock_min" inputmode="decimal" value="0" /></label>
+      <% [0, 1, 2].forEach((n) => { %>
+        <label><span><%= t('vrt.attribut', { n: n + 1 }) %></span><input type="text" name="attr_name_<%= n %>" maxlength="40" <%= n === 0 ? 'required' : '' %> /></label>
+        <label><span><%= t('vrt.valeurs') %></span><input type="text" name="attr_values_<%= n %>" maxlength="600" placeholder="S, M, L" <%= n === 0 ? 'required' : '' %> /></label>
+      <% }) %>
+    </div>
+    <button type="submit" class="btn btn-primary"><%= t('vrt.creer') %></button>
+  </form>
+</div>

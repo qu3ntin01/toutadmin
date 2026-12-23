@@ -1,0 +1,1 @@
+const express=require("express"),org=require("../org"),{requireAuth:requireAuth}=require("../middleware/auth"),router=express.Router();router.use(requireAuth),router.get("/",(e,r)=>{const u=e.currentUser||e.session.user,i="admin"===u.role||Boolean(u.is_hr);r.render("organigramme",{chart:org.chart({includeHidden:i}),includeHidden:i,viewerId:u.id})}),module.exports=router;

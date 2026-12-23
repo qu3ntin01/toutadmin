@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>"<%- railAttrs %>>
+<head>
+  <%- include('partials/head', { title: t('prt.rapports') + ' — ' + t('app.name') }) %>
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <%- include('partials/services-sidebar') %>
+
+    <div class="app-main">
+      <%- include('partials/app-header', { headerTitle: t('prt.rapports'), headerSubtitle: t('prt.rapportsSousTitre') }) %>
+
+      <main class="page">
+        <% if (flash) { %><div class="flash flash-<%= flash.type %>"><%= flash.message %></div><% } %>
+        <% if (!pret) { %><div class="flash flash-error"><%= t('prt.smtpAbsent') %></div><% } %>
+
+        <div class="card">
+          <div class="card-head"><h3><%= t('prt.nouveauRapport') %></h3></div>
+          <form method="POST" action="/rapports" class="stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <label><span><%= t('prt.frequence') %></span>
+              <select name="frequency">
+                <option value="hebdomadaire"><%= t('prt.freq.hebdomadaire') %></option>
+                <option value="mensuel"><%= t('prt.freq.mensuel') %></option>
+              </select>
+            </label>
+            <label><span><%= t('prt.jourSemaine') %></span><input type="number" name="jour_semaine" value="1" min="1" max="7" /></label>
+            <label><span><%= t('prt.jourMois') %></span><input type="number" name="jour_mois" value="1" min="1" max="28" /></label>
+            <% sectionsRapport.forEach((s) => { %>
+              <label class="check-row"><input type="checkbox" name="sections" value="<%= s %>" /><span><%= t('prt.section.' + s) %></span></label>
+            <% }) %>
+            <% etatsEnregistres.forEach((v) => { %>
+              <label class="check-row"><input type="checkbox" name="sections" value="etat:<%= v.id %>" /><span><%= t('etb.section', { nom: v.nom }) %></span></label>
+            <% }) %>
+            <label><span><%= t('prt.destinataires') %></span>
+              <select name="recipients" multiple size="6" required>
+                <% personnes.forEach((p) => { %><option value="<%= p.id %>"><%= p.last_name %> <%= p.first_name %> — <%= p.email %></option><% }) %>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary"><%= t('prt.planifier') %></button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3><%= t('prt.rapports') %> <span class="muted">(<%= rapports.length %>)</span></h3></div>
+          <% if (!rapports.length) { %>
+            <div class="empty-state"><%= t('prt.aucunRapport') %></div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th><%= t('prt.frequence') %></th><th><%= t('prt.synthese') %></th><th><%= t('prt.destinataires') %></th><th><%= t('prt.dernierEnvoi') %></th><th class="actions"></th></tr></thead>
+                <tbody>
+                  <% rapports.forEach((r) => { %>
+                    <tr>
+                      <td><%= t('prt.freq.' + r.frequency) %> · <%= r.send_day %></td>
+                      <td><%= r.sections.map(libelleSection).join(', ') %></td>
+                      <td><%= r.recipients.map((u) => u.email).join(', ') %></td>
+                      <td><%= r.last_run_at ? new Date(r.last_run_at).toLocaleString(locale) + ' · ' + r.last_sent + ' / ' + (r.last_sent + r.last_failed) : '—' %></td>
+                      <td class="actions">
+                        <form method="POST" action="/rapports/<%= r.id %>/supprimer" data-confirm="<%= t('prt.confirmerSuppression') %>">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                          <button type="submit" class="btn btn-danger btn-sm"><%= t('common.delete') %></button>
+                        </form>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3><%= t('prt.serveurEnvoi') %></h3></div>
+          <form method="POST" action="/rapports/envoi" class="stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <label><span><%= t('emp.smtpServer') %></span><input type="text" name="host" value="<%= smtp.host %>" maxlength="200" /></label>
+            <label><span><%= t('emp.smtpPort') %></span><input type="number" name="port" value="<%= smtp.port %>" min="1" max="65535" required /></label>
+            <label><span><%= t('prt.securite') %></span>
+              <select name="security">
+                <% ['starttls', 'tls', 'aucune'].forEach((s) => { %><option value="<%= s %>" <%= smtp.security === s ? 'selected' : '' %>><%= s === 'aucune' ? t('prt.sansChiffrement') : s.toUpperCase() %></option><% }) %>
+              </select>
+            </label>
+            <label><span><%= t('prt.identifiant') %></span><input type="text" name="user" value="<%= smtp.user %>" maxlength="200" autocomplete="off" /></label>
+            <label><span><%= t('auth.password') %></span><input type="password" name="password" autocomplete="new-password" placeholder="<%= smtp.password ? '••••••••' : '' %>" /></label>
+            <label><span><%= t('prt.expediteur') %></span><input type="email" name="from" value="<%= smtp.from %>" maxlength="200" /></label>
+            <button type="submit" class="btn btn-primary"><%= t('common.save') %></button>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="<%= asset('/js/theme.js') %>"></script>
+  <script src="<%= asset('/js/admin.js') %>"></script>
+  <script src="<%= asset('/js/confirm.js') %>"></script>
+</body>
+</html>

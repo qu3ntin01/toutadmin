@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>">
+<head>
+  <%- include('partials/head', { title: t('camp.unsubTitle') + ' — ' + envoi.company_name }) %>
+</head>
+<body class="auth-body">
+  <main class="auth-main">
+    <div class="auth-card">
+      <p class="auth-sub"><%= envoi.company_name %></p>
+      <h1><%= t('camp.unsubTitle') %></h1>
+      <% if (fait) { %>
+        <div class="flash flash-success"><%= t('camp.unsubDone', { email: envoi.email }) %></div>
+      <% } else { %>
+        <p><%= t('camp.unsubAsk', { email: envoi.email }) %></p>
+        <form method="POST" action="/desinscription/<%= envoi.token %>" class="auth-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button type="submit" class="btn btn-primary btn-block"><%= t('camp.unsubButton') %></button>
+        </form>
+      <% } %>
+    </div>
+  </main>
+  <script src="<%= asset('/js/theme.js') %>"></script>
+</body>
+</html>

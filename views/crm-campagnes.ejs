@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>"<%- railAttrs %>>
+<head>
+  <%- include('partials/head', { title: t('camp.title') + ' — ' + t('app.name') }) %>
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <%- include('partials/services-sidebar') %>
+
+    <div class="app-main">
+      <%- include('partials/app-header', {
+        headerTitle: t('camp.title'),
+        headerSubtitle: t('camp.subtitle'),
+        backHref: '/crm'
+      }) %>
+
+      <main class="page">
+        <% if (flash) { %>
+          <div class="flash flash-<%= flash.type %>"><%= flash.message %></div>
+        <% } %>
+        <% if (!smtpPret) { %><div class="flash flash-error"><%= t('camp.errSmtp') %></div><% } %>
+
+        <div class="card">
+          <div class="card-head"><div><h3><%= t('camp.list') %></h3><p class="card-sub"><%= t('camp.batchNote') %></p></div></div>
+          <% if (campagnes.length === 0) { %>
+            <div class="empty-state"><%= t('camp.empty') %></div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th><%= t('camp.name') %></th><th><%= t('camp.status') %></th><th class="num"><%= t('camp.recipients') %></th><th class="num"><%= t('camp.sent') %></th><th class="num"><%= t('camp.failed') %></th><th class="num"><%= t('camp.unsubscribed') %></th><th class="actions"></th></tr></thead>
+                <tbody>
+                  <% campagnes.forEach((c) => { %>
+                    <tr>
+                      <td><span class="cell-strong"><%= c.name %></span><div class="cell-sub"><%= c.subject %></div></td>
+                      <td><span class="tag"><%= t('camp.st.' + c.status) %></span></td>
+                      <td class="num"><%= c.audienceCount %></td>
+                      <td class="num"><%= c.sent %></td>
+                      <td class="num"><%= c.failed %></td>
+                      <td class="num"><%= c.unsubscribed %></td>
+                      <td class="actions">
+                        <% if (c.status === 'draft') { %>
+                          <form method="POST" action="/crm/campagnes/<%= c.id %>/lancer" class="inline-form" data-confirm="<%= t('camp.confirmLaunch') %>">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                            <button type="submit" class="btn btn-primary btn-sm"><%= t('camp.launch') %></button>
+                          </form>
+                        <% } %>
+                        <% if (c.status === 'draft' || c.status === 'sending') { %>
+                          <form method="POST" action="/crm/campagnes/<%= c.id %>/annuler" class="inline-form">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                            <button type="submit" class="btn btn-sm"><%= t('camp.cancel') %></button>
+                          </form>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h3><%= t('camp.new') %></h3><p class="card-sub"><%= t('camp.variables') %> <span class="mono">{prenom} {nom} {entreprise} {expediteur}</span></p></div></div>
+          <form method="POST" action="/crm/campagnes" class="stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <label><span><%= t('camp.name') %></span><input type="text" name="name" maxlength="120" required /></label>
+            <label><span><%= t('camp.subject') %></span><input type="text" name="subject" maxlength="200" required /></label>
+            <label><span><%= t('camp.body') %></span><textarea name="body" maxlength="10000" rows="8" required></textarea></label>
+            <label><span><%= t('camp.audience') %></span><select name="audience">
+              <% audiences.forEach((a) => { %><option value="<%= a %>"><%= t('camp.aud.' + a) %></option><% }) %>
+            </select></label>
+            <label><span><%= t('camp.leadStatus') %></span><select name="lead_status">
+              <% leadStatuses.forEach((s) => { %><option value="<%= s %>"><%= s ? st(s) : t('camp.all') %></option><% }) %>
+            </select></label>
+            <label><span><%= t('camp.partnerKind') %></span><select name="partner_kind">
+              <% partnerKinds.forEach((k) => { %><option value="<%= k %>"><%= k ? st(k) : t('camp.all') %></option><% }) %>
+            </select></label>
+            <button type="submit" class="btn btn-primary btn-sm"><%= t('camp.create') %></button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h3><%= t('camp.consents') %></h3><p class="card-sub"><%= t('camp.consentsNote') %></p></div></div>
+          <% if (personnes.length === 0) { %>
+            <div class="empty-state"><%= t('camp.noPeople') %></div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table>
+                <tbody>
+                  <% personnes.forEach((p) => { const retire = supprimees.has(p.email.trim().toLowerCase()); %>
+                    <tr>
+                      <td><span class="cell-strong"><%= (p.first_name + ' ' + p.last_name).trim() %></span><div class="cell-sub"><%= [p.entreprise, p.email].filter(Boolean).join(' · ') %></div></td>
+                      <td><span class="tag"><%= t(p.source === 'contact' ? 'camp.aud.contacts' : 'camp.aud.prospects') %></span></td>
+                      <td>
+                        <% if (retire) { %><span class="tag"><%= t('camp.suppressed') %></span>
+                        <% } else if (p.mailing_consent_at) { %><%= t('camp.consentOn', { date: new Date(p.mailing_consent_at).toLocaleDateString(locale) }) %>
+                        <% } else { %><span class="muted"><%= t('camp.noConsent') %></span><% } %>
+                      </td>
+                      <td class="actions">
+                        <% if (!retire) { %>
+                          <form method="POST" action="/crm/campagnes/consentement" class="inline-form">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                            <input type="hidden" name="source" value="<%= p.source %>" />
+                            <input type="hidden" name="id" value="<%= p.id %>" />
+                            <input type="hidden" name="consent" value="<%= p.mailing_consent_at ? '0' : '1' %>" />
+                            <button type="submit" class="btn btn-sm"><%= t(p.mailing_consent_at ? 'camp.withdraw' : 'camp.record') %></button>
+                          </form>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="<%= asset('/js/theme.js') %>"></script>
+  <script src="<%= asset('/js/confirm.js') %>"></script>
+</body>
+</html>

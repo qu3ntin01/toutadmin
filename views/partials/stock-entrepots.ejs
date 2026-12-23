@@ -1,0 +1,310 @@
+
+<% const statutLot = { perime: 'tag-danger', bientot: 'tag-warn', ok: 'tag-success', 'sans-date': '' }; %>
+<% const articlesActifs = items.filter((i) => i.active); %>
+<section class="tab-panel" id="entrepots">
+  <% if (ecartsListe.length) { %>
+    <div class="flash flash-error">
+      <strong><%= t('ent.ecartsTitre') %></strong>
+      <%= t('ent.ecartsNote') %>
+      <ul>
+        <% ecartsListe.forEach((x) => { %><li><%= x.label %> — <%= t('ent.ecartLigne', { total: x.total, range: x.range }) %></li><% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <% if (echeancesListe.length) { %>
+    <div class="card">
+      <div class="card-head"><h3><%= t('ent.peremptions') %> <span class="muted">(<%= echeancesListe.length %>)</span></h3></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th><%= t('stk.item') %></th><th><%= t('ent.lot') %></th><th><%= t('ent.expiration') %></th><th class="num"><%= t('common.quantity') %></th><th><%= t('common.status') %></th></tr></thead>
+          <tbody>
+            <% echeancesListe.forEach((l) => { %>
+              <tr>
+                <td><%= l.item_label %></td>
+                <td class="mono"><a href="/stock?lot=<%= encodeURIComponent(l.code) %>#entrepots"><%= l.code %></a></td>
+                <td><%= l.expiry_date %></td>
+                <td class="num"><%= l.quantity %> <%= l.unit %></td>
+                <td><span class="tag <%= statutLot[l.statut] %>"><%= t('ent.statut.' + l.statut) %></span></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><div><h3><%= t('ent.nouvelEntrepot') %></h3><p class="card-sub"><%= t('ent.note') %></p></div></div>
+      <form method="POST" action="/stock/entrepots" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label><span><%= t('common.code') %></span><input type="text" name="code" required maxlength="20" pattern="[A-Za-z0-9._\-]{1,20}" placeholder="PAR" /></label>
+        <label><span><%= t('common.name') %></span><input type="text" name="name" required maxlength="120" placeholder="Entrepôt de Paris" /></label>
+        <div class="form-actions span-2"><button type="submit" class="btn btn-primary btn-sm"><%= t('ent.creer') %></button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3><%= t('ent.tracer') %></h3></div>
+      <form method="GET" action="/stock" class="inline-form">
+        <label><span><%= t('ent.codeLotOuSerie') %></span> <input type="text" name="lot" value="<%= tracabiliteCode %>" maxlength="40" /></label>
+        <button type="submit" class="btn btn-sm btn-outline"><%= t('ent.voirHistoire') %></button>
+      </form>
+    </div>
+  </div>
+
+  <% if (tracabiliteCode) { %>
+    <div class="card">
+      <div class="card-head"><h3><%= t('ent.histoireDe', { code: tracabiliteCode }) %></h3></div>
+      <% if (!tracabilite.length) { %>
+        <div class="empty-state"><%= t('ent.aucuneHistoire') %></div>
+      <% } else { %>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th><%= t('common.date') %></th><th><%= t('stk.item') %></th><th><%= t('ent.mouvement') %></th><th><%= t('ent.lieu') %></th><th class="num"><%= t('common.quantity') %></th><th><%= t('common.reason') %></th></tr></thead>
+            <tbody>
+              <% tracabilite.forEach((l) => { %>
+                <tr>
+                  <td><%= l.moved_on %></td>
+                  <td><%= l.item_label %></td>
+                  <td><%= t('ent.kind.' + l.kind) %></td>
+                  <td class="mono"><%= l.warehouse_code %><%= l.location_code ? ' / ' + l.location_code : '' %></td>
+                  <td class="num"><%= l.quantity > 0 ? '+' : '' %><%= l.quantity %></td>
+                  <td><%= l.reason %><% if (l.first_name) { %> <span class="cell-sub">· <%= l.first_name %> <%= l.last_name %></span><% } %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+
+  <% if (!entrepotsListe.length) { %>
+    <div class="card"><div class="empty-state"><%= t('ent.aucun') %></div></div>
+  <% } %>
+
+  <% entrepotsListe.forEach((w) => { %>
+    <div class="card<%= w.active ? '' : ' muted' %>">
+      <div class="card-head">
+        <div>
+          <h3><span class="mono"><%= w.code %></span> — <%= w.name %> <% if (!w.active) { %><span class="tag"><%= t('ent.inactif') %></span><% } %></h3>
+          <p class="card-sub"><%= t('ent.resume', { emplacements: w.nb_emplacements, articles: w.nb_articles }) %></p>
+        </div>
+        <div class="row-actions">
+          <form method="POST" action="/stock/entrepots/<%= w.id %>/basculer" class="inline-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button type="submit" class="btn btn-sm btn-outline"><%= w.active ? t('ent.desactiver') : t('ent.activer') %></button>
+          </form>
+          <form method="POST" action="/stock/entrepots/<%= w.id %>/supprimer" class="inline-form" data-confirm="<%= t('ent.confirmerSuppr', { nom: w.name }) %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button type="submit" class="btn btn-sm btn-danger"><%= t('common.delete') %></button>
+          </form>
+        </div>
+      </div>
+
+      <% if (w.emplacements.length) { %>
+        <ul class="saved-views-list">
+          <% w.emplacements.forEach((l) => { %>
+            <li class="saved-view">
+              <span class="mono"><%= l.code %></span><% if (l.label) { %> <span class="saved-view-meta"><%= l.label %></span><% } %>
+              <form method="POST" action="/stock/emplacements/<%= l.id %>/supprimer" class="saved-view-del">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button type="submit" class="btn-link btn-danger-link" aria-label="<%= t('common.delete') %>">×</button>
+              </form>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+      <form method="POST" action="/stock/entrepots/<%= w.id %>/emplacements" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <input type="text" name="code" required maxlength="30" placeholder="<%= t('ent.codeEmplacement') %>" aria-label="<%= t('ent.codeEmplacement') %>" />
+        <input type="text" name="label" maxlength="120" placeholder="<%= t('ent.libelleEmplacement') %>" aria-label="<%= t('ent.libelleEmplacement') %>" />
+        <button type="submit" class="btn btn-sm btn-outline"><%= t('ent.ajouterEmplacement') %></button>
+      </form>
+    </div>
+  <% }) %>
+
+  <div class="card">
+    <div class="card-head"><h3><%= t('ent.stockParLieu') %> <span class="muted">(<%= positionsListe.length %>)</span></h3></div>
+    <% if (!positionsListe.length) { %>
+      <div class="empty-state"><%= t('ent.aucunePosition') %></div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th><%= t('stk.item') %></th><th><%= t('ent.entrepot') %></th><th><%= t('ent.emplacement') %></th><th><%= t('ent.lot') %></th><th><%= t('ent.expiration') %></th><th class="num"><%= t('common.quantity') %></th></tr></thead>
+          <tbody>
+            <% positionsListe.forEach((p) => { %>
+              <tr>
+                <td><%= p.item_label %></td>
+                <td class="mono"><%= p.warehouse_code %></td>
+                <td class="mono"><%= p.location_code || '—' %></td>
+                <td class="mono"><% if (p.lot_code) { %><a href="/stock?lot=<%= encodeURIComponent(p.lot_code) %>#entrepots"><%= p.lot_code %></a><% } else { %>—<% } %></td>
+                <td><%= p.expiry_date || '—' %></td>
+                <td class="num"><strong><%= p.quantity %></strong> <%= p.unit %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+  <% if (articlesActifs.length && entrepotsListe.length) { %>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div><h3><%= t('ent.reception') %></h3><p class="card-sub"><%= t('ent.receptionNote') %></p></div></div>
+        <form method="POST" action="/stock/entrepots/reception" class="form-grid">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <label><span><%= t('stk.item') %></span>
+            <select name="item_id" required>
+              <% articlesActifs.forEach((i) => { %><option value="<%= i.id %>"><%= i.label %> (<%= t('ent.suivi.' + (i.tracking || 'none')) %>)</option><% }) %>
+            </select>
+          </label>
+          <label><span><%= t('ent.entrepot') %></span>
+            <select name="warehouse_id" required>
+              <% entrepotsListe.filter((w) => w.active).forEach((w) => { %>
+                <option value="<%= w.id %>"><%= w.code %> — <%= w.name %></option>
+              <% }) %>
+            </select>
+          </label>
+          <label><span><%= t('ent.emplacementId') %></span>
+            <select name="location_id">
+              <option value="">—</option>
+              <% entrepotsListe.forEach((w) => { w.emplacements.forEach((l) => { %><option value="<%= l.id %>"><%= w.code %> / <%= l.code %></option><% }) }) %>
+            </select>
+          </label>
+          <label><span><%= t('common.quantity') %></span><input type="text" name="quantity" inputmode="decimal" /></label>
+          <label><span><%= t('ent.codeLot') %></span><input type="text" name="lot_code" maxlength="40" /></label>
+          <label><span><%= t('ent.expiration') %></span><input type="date" name="expiry_date" /></label>
+          <label class="span-2"><span><%= t('ent.series') %></span><input type="text" name="serials" placeholder="SN-001, SN-002" /></label>
+          <div class="form-actions span-2"><button type="submit" class="btn btn-primary btn-sm"><%= t('ent.recevoir') %></button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h3><%= t('ent.sortie') %></h3><p class="card-sub"><%= t('ent.sortieNote') %></p></div></div>
+        <form method="POST" action="/stock/entrepots/sortie" class="form-grid">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <label><span><%= t('stk.item') %></span>
+            <select name="item_id" required>
+              <% articlesActifs.forEach((i) => { %><option value="<%= i.id %>"><%= i.label %> — <%= i.stock %> <%= i.unit %></option><% }) %>
+            </select>
+          </label>
+          <label><span><%= t('common.quantity') %></span><input type="text" name="quantity" inputmode="decimal" required /></label>
+          <label><span><%= t('ent.entrepotFacultatif') %></span>
+            <select name="warehouse_id">
+              <option value=""><%= t('ent.partout') %></option>
+              <% entrepotsListe.forEach((w) => { %><option value="<%= w.id %>"><%= w.code %></option><% }) %>
+            </select>
+          </label>
+          <label><span><%= t('common.reason') %></span><input type="text" name="reason" maxlength="200" /></label>
+          <div class="form-actions span-2"><button type="submit" class="btn btn-primary btn-sm"><%= t('ent.sortir') %></button></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h3><%= t('ent.transfert') %></h3></div>
+        <form method="POST" action="/stock/entrepots/transfert" class="form-grid">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <label class="span-2"><span><%= t('stk.item') %></span>
+            <select name="item_id" required>
+              <% articlesActifs.forEach((i) => { %><option value="<%= i.id %>"><%= i.label %></option><% }) %>
+            </select>
+          </label>
+          <label><span><%= t('ent.de') %></span>
+            <select name="from_warehouse_id" required>
+              <% entrepotsListe.forEach((w) => { %><option value="<%= w.id %>"><%= w.code %></option><% }) %>
+            </select>
+          </label>
+          <label><span><%= t('ent.versLe') %></span>
+            <select name="to_warehouse_id" required>
+              <% entrepotsListe.filter((w) => w.active).forEach((w) => { %><option value="<%= w.id %>"><%= w.code %></option><% }) %>
+            </select>
+          </label>
+          <label><span><%= t('ent.lot') %></span>
+            <select name="lot_id">
+              <option value="">—</option>
+              <% lotsListe.forEach((l) => { %><option value="<%= l.id %>"><%= l.item_label %> — <%= l.code %> (<%= l.quantity %>)</option><% }) %>
+            </select>
+          </label>
+          <label><span><%= t('common.quantity') %></span><input type="text" name="quantity" inputmode="decimal" required /></label>
+          <div class="form-actions span-2"><button type="submit" class="btn btn-outline btn-sm"><%= t('ent.transferer') %></button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h3><%= t('ent.ajustement') %></h3><p class="card-sub"><%= t('ent.ajustementNote') %></p></div></div>
+        <form method="POST" action="/stock/entrepots/ajustement" class="form-grid">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <label class="span-2"><span><%= t('stk.item') %></span>
+            <select name="item_id" required>
+              <% articlesActifs.forEach((i) => { %><option value="<%= i.id %>"><%= i.label %></option><% }) %>
+            </select>
+          </label>
+          <label><span><%= t('ent.entrepot') %></span>
+            <select name="warehouse_id" required>
+              <% entrepotsListe.forEach((w) => { %><option value="<%= w.id %>"><%= w.code %></option><% }) %>
+            </select>
+          </label>
+          <label><span><%= t('ent.lot') %></span>
+            <select name="lot_id">
+              <option value="">—</option>
+              <% lotsListe.forEach((l) => { %><option value="<%= l.id %>"><%= l.item_label %> — <%= l.code %></option><% }) %>
+            </select>
+          </label>
+          <label><span><%= t('ent.compte') %></span><input type="text" name="counted" inputmode="decimal" required /></label>
+          <label><span><%= t('common.reason') %></span><input type="text" name="reason" maxlength="200" /></label>
+          <div class="form-actions span-2"><button type="submit" class="btn btn-outline btn-sm"><%= t('ent.ajuster') %></button></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3><%= t('ent.suiviTitre') %></h3></div>
+      <p class="hint"><%= t('ent.suiviNote') %></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th><%= t('stk.item') %></th><th class="num"><%= t('ent.total') %></th><th class="num"><%= t('ent.range') %></th><th class="num"><%= t('ent.nonAffecte') %></th><th><%= t('ent.suivi') %></th><th class="actions"></th></tr></thead>
+          <tbody>
+            <% articlesActifs.forEach((i) => { const r = repartitions[i.id]; %>
+              <tr>
+                <td><%= i.label %></td>
+                <td class="num"><%= r ? r.total : i.stock %></td>
+                <td class="num"><%= r ? r.range : 0 %></td>
+                <td class="num">
+                  <%= r ? r.nonAffecte : i.stock %>
+                  <% if (r && r.nonAffecte > 0) { %>
+                    <form method="POST" action="/stock/entrepots/affectation" class="inline-form">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                      <input type="hidden" name="item_id" value="<%= i.id %>" />
+                      <input type="hidden" name="quantity" value="<%= r.nonAffecte %>" />
+                      <select name="warehouse_id" required aria-label="<%= t('ent.entrepot') %>">
+                        <% entrepotsListe.filter((w) => w.active).forEach((w) => { %><option value="<%= w.id %>"><%= w.code %></option><% }) %>
+                      </select>
+                      <button type="submit" class="btn btn-sm btn-outline"><%= t('ent.ranger') %></button>
+                    </form>
+                  <% } %>
+                </td>
+                <td>
+                  <form method="POST" action="/stock/entrepots/suivi" class="inline-form">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <input type="hidden" name="item_id" value="<%= i.id %>" />
+                    <select name="tracking" aria-label="<%= t('ent.suivi') %>">
+                      <% suiviListe.forEach((s) => { %><option value="<%= s %>" <%= (i.tracking || 'none') === s ? 'selected' : '' %>><%= t('ent.suivi.' + s) %></option><% }) %>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline"><%= t('common.save') %></button>
+                  </form>
+                </td>
+                <td class="actions"></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+</section>

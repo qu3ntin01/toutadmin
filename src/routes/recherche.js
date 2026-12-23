@@ -1,0 +1,1 @@
+const express=require("express"),search=require("../search"),{requireAuth:requireAuth}=require("../middleware/auth"),router=express.Router();router.use(requireAuth),router.get("/",(e,r)=>{const u=(e.query.q||"").trim().slice(0,100);r.render("recherche",{query:u,groups:u?search.search(u,e.currentUser):[]})}),module.exports=router;

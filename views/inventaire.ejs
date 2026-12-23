@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>"<%- railAttrs %>>
+<head>
+  <%- include('partials/head', { title: count.reference + ' — ' + t('app.name') }) %>
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <%- include('partials/services-sidebar') %>
+
+    <div class="app-main">
+      <%- include('partials/app-header', { headerTitle: count.reference, headerSubtitle: count.label, backHref: '/stock#inventaires' }) %>
+
+      <main class="page">
+        <% if (flash) { %><div class="flash flash-<%= flash.type %>"><%= flash.message %></div><% } %>
+        <% const nb = (n) => Number(n).toLocaleString(locale, { maximumFractionDigits: 3 }); %>
+        <% const ouvert = count.status === 'encours'; %>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3><%= count.label %></h3>
+              <p class="card-sub">
+                <span class="tag <%= count.status === 'valide' ? 'tag-success' : (ouvert ? 'tag-warning' : '') %>"><%= t('invt.statut.' + count.status) %></span>
+                <% if (warehouse) { %> · <%= warehouse.code %> — <%= warehouse.name %><% } %>
+              </p>
+            </div>
+          </div>
+          <p class="hint"><%= t('invt.aide') %></p>
+          <% if (ouvert) { %><p><a class="btn" href="/stock/scan?mode=inventaire&amp;count=<%= count.id %>"><%= t('scn.ouvrir') %></a></p><% } %>
+          <form method="POST" action="/stock/inventaires/<%= count.id %>/saisie">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th><%= t('stk.item') %></th><th><%= t('invt.entrepot') %></th><th><%= t('ent.lot') %></th>
+                  <th class="num"><%= t('invt.theorique') %></th><th class="num"><%= t('invt.compte') %></th><th class="num"><%= t('invt.ecart') %></th>
+                </tr></thead>
+                <tbody>
+                  <% lineList.forEach((l) => { %>
+                    <% const ecart = l.counted === null ? null : Math.round((l.counted - l.expected) * 1000) / 1000; %>
+                    <tr>
+                      <td class="cell-strong"><%= l.item_label %></td>
+                      <td class="cell-sub"><%= l.warehouse_code ? l.warehouse_code + (l.location_code ? ' / ' + l.location_code : '') : t('invt.nonAffecte') %></td>
+                      <td class="cell-sub mono"><%= l.lot_code || '—' %></td>
+                      <td class="num"><%= nb(l.expected) %> <%= l.unit %></td>
+                      <td class="num">
+                        <% if (ouvert) { %>
+                          <input type="text" name="counted_<%= l.id %>" inputmode="decimal" value="<%= l.counted === null ? '' : l.counted %>" aria-label="<%= t('invt.compte') %>" />
+                        <% } else { %><%= l.counted === null ? '—' : nb(l.counted) %><% } %>
+                      </td>
+                      <td class="num"><% if (ecart === null) { %>—<% } else { %><span class="tag <%= ecart === 0 ? 'tag-success' : 'tag-danger' %>"><%= (ecart > 0 ? '+' : '') + nb(ecart) %></span><% } %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+            <% if (ouvert) { %><button type="submit" class="btn btn-primary"><%= t('invt.enregistrer') %></button><% } %>
+          </form>
+        </div>
+
+        <% if (ouvert) { %>
+          <form method="POST" action="/stock/inventaires/<%= count.id %>/valider" data-confirm="<%= t('invt.confirmerValider') %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button type="submit" class="btn btn-primary"><%= t('invt.valider') %></button>
+          </form>
+          <form method="POST" action="/stock/inventaires/<%= count.id %>/annuler" data-confirm="<%= t('invt.confirmerAnnuler') %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button type="submit" class="btn btn-sm"><%= t('invt.annuler') %></button>
+          </form>
+        <% } %>
+      </main>
+    </div>
+  </div>
+
+  <script src="<%= asset('/js/theme.js') %>"></script>
+  <script src="<%= asset('/js/admin.js') %>"></script>
+  <script src="<%= asset('/js/confirm.js') %>"></script>
+</body>
+</html>

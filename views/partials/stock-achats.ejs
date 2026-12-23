@@ -1,0 +1,78 @@
+
+<% const jourAchats = (iso) => (iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString(locale, { timeZone: 'UTC' }) : '—'); %>
+<section class="tab-panel" id="appels">
+  <div class="card">
+    <div class="card-head"><h3><%= t('aof.liste') %> <span class="muted">(<%= appelsListe.length %>)</span></h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th><%= t('common.reference') %></th><th><%= t('aof.objet') %></th><th><%= t('aof.limite') %></th><th><%= t('aof.lignes') %></th><th><%= t('aof.fournisseurs') %></th><th><%= t('common.status') %></th></tr></thead>
+        <tbody>
+          <% appelsListe.forEach((a) => { %>
+            <tr>
+              <td class="cell-strong mono"><a href="/stock/appels-offres/<%= a.id %>"><%= a.reference %></a></td>
+              <td><%= a.title %></td>
+              <td class="cell-sub nowrap"><%= jourAchats(a.due_on) %></td>
+              <td class="cell-sub"><%= a.nb_lignes %></td>
+              <td class="cell-sub"><%= a.nb_fournisseurs %></td>
+              <td><span class="tag <%= a.status === 'attribue' ? 'tag-success' : (a.status === 'ouvert' ? 'tag-warning' : '') %>"><%= t('aof.statut.' + a.status) %></span></td>
+            </tr>
+          <% }) %>
+          <% if (appelsListe.length === 0) { %><tr><td colspan="6" class="cell-sub"><%= t('aof.aucun') %></td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><h3><%= t('aof.nouveau') %></h3><p class="card-sub"><%= t('aof.note') %></p></div></div>
+    <form method="POST" action="/stock/appels-offres" class="form-grid">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <label class="span-2"><span><%= t('aof.objet') %></span><input type="text" name="title" required maxlength="160" /></label>
+      <label><span><%= t('aof.limite') %></span><input type="date" name="due_on" /></label>
+      <label class="span-2"><span><%= t('common.notes') %></span><textarea name="notes" rows="2" maxlength="1000"></textarea></label>
+      <div class="span-2"><button type="submit" class="btn btn-primary btn-block"><%= t('common.create') %></button></div>
+    </form>
+  </div>
+</section>
+
+<section class="tab-panel" id="inventaires">
+  <div class="card">
+    <div class="card-head"><h3><%= t('invt.liste') %> <span class="muted">(<%= inventairesListe.length %>)</span></h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th><%= t('common.reference') %></th><th><%= t('invt.libelle') %></th><th><%= t('invt.entrepot') %></th><th><%= t('invt.avancement') %></th><th><%= t('common.status') %></th></tr></thead>
+        <tbody>
+          <% inventairesListe.forEach((c) => { %>
+            <tr>
+              <td class="cell-strong mono"><a href="/stock/inventaires/<%= c.id %>"><%= c.reference %></a></td>
+              <td><%= c.label %></td>
+              <td class="cell-sub"><%= c.warehouse_code || '—' %></td>
+              <td class="cell-sub"><%= c.nb_comptees %> / <%= c.nb_lignes %></td>
+              <td><span class="tag <%= c.status === 'valide' ? 'tag-success' : (c.status === 'encours' ? 'tag-warning' : '') %>"><%= t('invt.statut.' + c.status) %></span></td>
+            </tr>
+          <% }) %>
+          <% if (inventairesListe.length === 0) { %><tr><td colspan="5" class="cell-sub"><%= t('invt.aucun') %></td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><h3><%= t('invt.nouveau') %></h3><p class="card-sub"><%= t('invt.note') %></p></div></div>
+    <form method="POST" action="/stock/inventaires" class="form-grid">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <label><span><%= t('invt.libelle') %></span><input type="text" name="label" required maxlength="120" /></label>
+      <label><span><%= t('invt.entrepot') %></span>
+        <select name="warehouse_id"><option value="">—</option>
+          <% entrepotsListe.filter((w) => w.active).forEach((w) => { %><option value="<%= w.id %>"><%= w.code %> — <%= w.name %></option><% }) %>
+        </select>
+      </label>
+      <label class="span-2"><span><%= t('invt.articles') %></span>
+        <select name="item_ids" multiple size="8">
+          <% items.filter((i) => i.active).forEach((i) => { %><option value="<%= i.id %>"><%= i.label %></option><% }) %>
+        </select>
+      </label>
+      <div class="span-2"><button type="submit" class="btn btn-primary btn-block"><%= t('invt.ouvrir') %></button></div>
+    </form>
+  </div>
+</section>

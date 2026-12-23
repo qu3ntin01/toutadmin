@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="<%= locale %>" dir="<%= localeDir %>" data-palette="<%= palette %>"<%- railAttrs %>>
+<head>
+  <%- include('partials/head', { title: tender.reference + ' — ' + t('app.name') }) %>
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <%- include('partials/services-sidebar') %>
+
+    <div class="app-main">
+      <%- include('partials/app-header', { headerTitle: tender.reference, headerSubtitle: tender.title, backHref: '/stock#appels' }) %>
+
+      <main class="page">
+        <% if (flash) { %><div class="flash flash-<%= flash.type %>"><%= flash.message %></div><% } %>
+        <% const nb = (n) => Number(n).toLocaleString(locale, { maximumFractionDigits: 2 }); %>
+        <% const euros = (n) => nb(n) + ' €'; %>
+        <% const day = (iso) => (iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString(locale, { timeZone: 'UTC' }) : '—'); %>
+        <% const ouvert = tender.status === 'ouvert'; %>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3><%= tender.title %></h3>
+              <p class="card-sub">
+                <span class="tag <%= tender.status === 'attribue' ? 'tag-success' : (ouvert ? 'tag-warning' : '') %>"><%= t('aof.statut.' + tender.status) %></span>
+                <% if (tender.due_on) { %> · <%= t('aof.limite') %> : <%= day(tender.due_on) %><% } %>
+              </p>
+              <% if (tender.notes) { %><p class="hint"><%= tender.notes %></p><% } %>
+            </div>
+            <% if (tender.purchase_order_id) { %>
+              <a class="btn btn-outline btn-sm" href="/stock/commandes/<%= tender.purchase_order_id %>"><%= t('aof.voirCommande') %></a>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3><%= t('aof.comparaison') %></h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th><%= t('aof.lignes') %></th><th class="num"><%= t('common.quantity') %></th>
+                <% offerList.forEach((o) => { %><th class="num"><%= o.partner_name %></th><% }) %>
+                <th></th>
+              </tr></thead>
+              <tbody>
+                <% lineList.forEach((l) => { %>
+                  <% const connus = offerList.map((o) => o.prix[l.id]).filter((p) => p !== undefined); %>
+                  <% const mini = connus.length > 1 ? Math.min(...connus) : null; %>
+                  <tr>
+                    <td class="cell-strong"><%= l.label %><% if (l.item_label) { %><br /><span class="cell-sub"><%= l.item_label %></span><% } %></td>
+                    <td class="num"><%= nb(l.quantity) %></td>
+                    <% offerList.forEach((o) => { %>
+                      <td class="num">
+                        <% if (o.prix[l.id] === undefined) { %>—<% } else if (o.prix[l.id] === mini) { %><span class="tag tag-success"><%= euros(o.prix[l.id]) %></span><% } else { %><%= euros(o.prix[l.id]) %><% } %>
+                      </td>
+                    <% }) %>
+                    <td class="actions">
+                      <% if (ouvert) { %>
+                        <form method="POST" action="/stock/lignes-appel/<%= l.id %>/supprimer" data-confirm="<%= t('aof.confirmer') %>">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                          <button type="submit" class="btn btn-sm btn-danger"><%= t('common.delete') %></button>
+                        </form>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }) %>
+                <% if (lineList.length === 0) { %><tr><td colspan="<%= offerList.length + 3 %>" class="cell-sub"><%= t('aof.aucuneLigne') %></td></tr><% } %>
+                <% if (offerList.length) { %>
+                  <tr>
+                    <td class="cell-strong" colspan="2"><%= t('aof.total') %></td>
+                    <% offerList.forEach((o) => { %>
+                      <td class="num cell-strong">
+                        <%= euros(o.total) %>
+                        <% if (!o.complete) { %><br /><span class="tag tag-warning"><%= t('aof.incomplete') %></span><% } %>
+                        <% if (tender.awarded_offer_id === o.id) { %><br /><span class="tag tag-success"><%= t('aof.retenue') %></span><% } %>
+                        <% if (ouvert && o.complete) { %>
+                          <form method="POST" action="/stock/offres/<%= o.id %>/choisir" class="inline-form" data-confirm="<%= t('aof.confirmerChoix') %>">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                            <button type="submit" class="btn btn-sm btn-primary"><%= t('aof.choisir') %></button>
+                          </form>
+                        <% } %>
+                      </td>
+                    <% }) %>
+                    <td></td>
+                  </tr>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <% if (offerList.length) { %>
+          <%- include('partials/portail-liens', { action: '/stock/appels-offres/' + tender.id + '/portail', fournisseurs: offerList, liens, lienCree }) %>
+        <% } %>
+        <% offerList.filter((o) => o.supplier_note).forEach((o) => { %>
+          <p class="hint"><%= t('ptl.noteDe', { nom: o.partner_name }) %> : <%= o.supplier_note %></p>
+        <% }) %>
+
+        <% if (ouvert) { %>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3><%= t('aof.ajouterLigne') %></h3></div>
+              <form method="POST" action="/stock/appels-offres/<%= tender.id %>/lignes" class="form-grid">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <label class="span-2"><span><%= t('aof.designation') %></span><input type="text" name="label" required maxlength="160" /></label>
+                <label><span><%= t('aof.article') %></span>
+                  <select name="item_id"><option value="">—</option>
+                    <% items.forEach((i) => { %><option value="<%= i.id %>"><%= i.label %></option><% }) %>
+                  </select>
+                </label>
+                <label><span><%= t('common.quantity') %></span><input type="text" name="quantity" inputmode="decimal" required /></label>
+                <div class="span-2"><button type="submit" class="btn btn-primary btn-block"><%= t('common.add') %></button></div>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3><%= t('aof.consulter') %></h3></div>
+              <form method="POST" action="/stock/appels-offres/<%= tender.id %>/fournisseurs" class="form-grid">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <label class="span-2"><span><%= t('aof.fournisseur') %></span>
+                  <select name="partner_id" required>
+                    <option value="" disabled selected><%= t('common.choose') %></option>
+                    <% partners.forEach((p) => { %><option value="<%= p.id %>"><%= p.name %></option><% }) %>
+                  </select>
+                </label>
+                <div class="span-2"><button type="submit" class="btn btn-primary btn-block"><%= t('common.add') %></button></div>
+              </form>
+            </div>
+          </div>
+
+          <% offerList.forEach((o) => { %>
+            <div class="card">
+              <div class="card-head"><h3><%= t('aof.offreDe', { nom: o.partner_name }) %></h3></div>
+              <form method="POST" action="/stock/offres/<%= o.id %>" class="form-grid">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <% lineList.forEach((l) => { %>
+                  <label><span><%= t('aof.prixDe', { ligne: l.label }) %></span>
+                    <input type="text" name="price_<%= l.id %>" inputmode="decimal" value="<%= o.prix[l.id] === undefined ? '' : o.prix[l.id] %>" />
+                  </label>
+                <% }) %>
+                <label><span><%= t('aof.recueLe') %></span><input type="date" name="received_on" value="<%= o.received_on || today %>" /></label>
+                <label><span><%= t('aof.delai') %></span><input type="number" name="delivery_days" min="0" max="3650" value="<%= o.delivery_days === null ? '' : o.delivery_days %>" /></label>
+                <label class="span-2"><span><%= t('common.notes') %></span><input type="text" name="notes" maxlength="500" value="<%= o.notes %>" /></label>
+                <div class="span-2"><button type="submit" class="btn btn-primary btn-block"><%= t('common.save') %></button></div>
+              </form>
+              <form method="POST" action="/stock/offres/<%= o.id %>/supprimer" data-confirm="<%= t('aof.confirmer') %>">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button type="submit" class="btn btn-sm btn-danger"><%= t('aof.retirerFournisseur') %></button>
+              </form>
+            </div>
+          <% }) %>
+
+          <form method="POST" action="/stock/appels-offres/<%= tender.id %>/annuler" data-confirm="<%= t('aof.confirmer') %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button type="submit" class="btn btn-sm"><%= t('aof.annuler') %></button>
+          </form>
+        <% } %>
+        <% if (tender.status !== 'attribue') { %>
+          <form method="POST" action="/stock/appels-offres/<%= tender.id %>/supprimer" data-confirm="<%= t('aof.confirmer') %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button type="submit" class="btn btn-sm btn-danger"><%= t('common.delete') %></button>
+          </form>
+        <% } %>
+      </main>
+    </div>
+  </div>
+
+  <script src="<%= asset('/js/theme.js') %>"></script>
+  <script src="<%= asset('/js/admin.js') %>"></script>
+  <script src="<%= asset('/js/confirm.js') %>"></script>
+</body>
+</html>

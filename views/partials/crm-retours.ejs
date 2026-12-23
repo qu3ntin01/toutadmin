@@ -1,0 +1,96 @@
+
+<section class="tab-panel" id="retours">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><div><h3><%= t('rma.nouveau') %></h3><p class="card-sub"><%= t('rma.note') %></p></div></div>
+      <form method="POST" action="/crm/retours" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label><span><%= t('prix.client') %></span>
+          <select name="partner_id" required>
+            <% clients.forEach((c) => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %>
+          </select>
+        </label>
+        <label><span><%= t('rma.commande') %></span>
+          <select name="order_id">
+            <option value="">—</option>
+            <% commandes.forEach((o) => { %><option value="<%= o.id %>"><%= o.reference %> — <%= o.partner_name || '' %></option><% }) %>
+          </select>
+        </label>
+        <label><span><%= t('prix.produit') %></span>
+          <select name="product_id">
+            <option value="">—</option>
+            <% produitsActifs.forEach((p) => { %><option value="<%= p.id %>"><%= p.reference %> — <%= p.name %></option><% }) %>
+          </select>
+        </label>
+        <label><span><%= t('rma.quantite') %></span><input type="text" name="quantity" inputmode="decimal" value="1" /></label>
+        <label class="span-2"><span><%= t('rma.motif') %></span><textarea name="reason" rows="2" required maxlength="1000"></textarea></label>
+        <div class="form-actions span-2"><button type="submit" class="btn btn-primary btn-sm"><%= t('rma.ouvrir') %></button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3><%= t('rma.circuit') %></h3></div>
+      <p class="hint"><%= t('rma.circuitNote') %></p>
+      <form method="GET" action="/crm" class="inline-form">
+        <label><span><%= t('common.status') %></span>
+          <select name="statut">
+            <option value=""><%= t('sup.all') %></option>
+            <% retourStatuts.forEach((s) => { %><option value="<%= s %>" <%= retourFiltre === s ? 'selected' : '' %>><%= st(s) %></option><% }) %>
+          </select>
+        </label>
+        <button type="submit" class="btn btn-sm btn-outline"><%= t('common.filter') %></button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3><%= t('rma.liste') %> <span class="muted">(<%= retours.length %>)</span></h3></div>
+    <% if (!retours.length) { %>
+      <div class="empty-state"><%= t('rma.aucun') %></div>
+    <% } else { %>
+      <ul class="meeting-list">
+        <% retours.forEach((r) => { %>
+          <li class="meeting-item">
+            <div class="meeting-head">
+              <span class="meeting-title"><span class="mono"><%= r.reference %></span> — <%= r.partner_name %></span>
+              <span class="tag"><%= st(r.status) %></span>
+              <% if (r.under_warranty) { %><span class="tag tag-success"><%= t('rma.sousGarantie', { date: r.warranty_until }) %></span>
+              <% } else if (r.warranty_until) { %><span class="tag tag-danger"><%= t('rma.horsGarantie', { date: r.warranty_until }) %></span><% } %>
+            </div>
+            <p class="cell-sub">
+              <%= r.quantity %> × <%= r.product_name ? r.product_reference + ' — ' + r.product_name : t('rma.produitNonPrecise') %>
+              <% if (r.order_reference) { %> · <%= r.order_reference %><% } %>
+              <% if (r.delivered_on) { %> · <%= t('rma.livreLe', { date: r.delivered_on }) %><% } %>
+            </p>
+            <p class="article-body"><%= r.reason %></p>
+            <% if (r.resolution) { %><p class="cell-strong"><%= t('rma.verdict') %> : <%= r.resolution %></p><% } %>
+            <% if (r.notes) { %><p class="cell-sub notes-suite"><%= r.notes %></p><% } %>
+
+            <% const suites = retourTransitions[r.status] || []; %>
+            <% if (suites.length) { %>
+              <form method="POST" action="/crm/retours/<%= r.id %>/avancer" class="form-grid">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <label><span><%= t('rma.passerA') %></span>
+                  <select name="vers"><% suites.forEach((s) => { %><option value="<%= s %>"><%= st(s) %></option><% }) %></select>
+                </label>
+                <% if (suites.includes('Résolu')) { %>
+                  <label><span><%= t('rma.verdict') %></span>
+                    <select name="resolution"><% retourResolutions.forEach((x) => { %><option value="<%= x %>"><%= x %></option><% }) %></select>
+                  </label>
+                <% } %>
+                <label class="span-2"><span><%= t('rma.noteSuite') %></span><input type="text" name="notes" maxlength="1000" /></label>
+                <div class="form-actions span-2"><button type="submit" class="btn btn-outline btn-sm"><%= t('rma.valider') %></button></div>
+              </form>
+            <% } %>
+            <% if (r.status === 'Demandé') { %>
+              <form method="POST" action="/crm/retours/<%= r.id %>/supprimer" class="inline-form" data-confirm="<%= t('rma.confirmerSuppr') %>">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button type="submit" class="btn btn-sm btn-danger"><%= t('common.delete') %></button>
+              </form>
+            <% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+</section>
